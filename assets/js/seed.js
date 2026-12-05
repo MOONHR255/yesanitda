@@ -28,6 +28,7 @@ function seedSampleApps(store) {
       region: req.region, grade: req.grade, students: e.students, classes: e.classes, perClass: e.perClass, mode: e.mode, groups: e.groups, sessions: e.sessions,
       estimate: { instructor: e.instructor, material: e.material, total: e.total }, extraCost: 0, offerBudget: req.offer || 0, wishDate: "", wishDays: p.days.slice(0, 2), wishPeriods: [1, 2, 3, 4, 5],
       status: "신청", thread: [], events: [], agreedQuoteId: null, schedule: null, instructors: [], docs: [], cancelRequest: null, fee: null, review: null, adminNote: "",
+      sample: true, // 초기화 때 넣은 예시 신청 표시
       createdAt: ago(createdHrs), updatedAt: ago(createdHrs)
     };
   }
@@ -38,20 +39,21 @@ function seedSampleApps(store) {
   function request(app, hrs, memo) { app.thread.push({ id: uid("m"), type: "request", by: "school", name: app.schoolName + " · " + app.teacherName, offerBudget: app.offerBudget, wishDate: "", wishDays: app.wishDays, wishPeriods: app.wishPeriods, text: memo || "", at: ago(hrs) }); }
   function weekdaysFrom(startIso, n) { const out = [], d = new Date(startIso + "T00:00:00"); while (out.length < n) { if (d.getDay() >= 1 && d.getDay() <= 5) out.push(isoDate(d)); d.setDate(d.getDate() + 1); } return out; }
 
-  /* 예시 1: 한빛초 ↔ 다온 · 합의 후 시간표·서류 진행 중 */
+  /* 예시 1: 한빛초 ↔ 다온(디지털 시민성) · 합의 후 시간표·서류 진행 중
+     ※ 시연에서 실제로 신청할 가능성이 큰 조합(한빛초 ↔ AI 수업, 새봄중·푸른고 ↔ 전환기 진로)은 일부러 비워 둠 */
   {
-    const p = PR("p01"), app = base("app-sample1", "s01", "p01", { region: "동부", grade: 3, students: 75, classes: 3, mode: "class", offer: 1300000 }, 72);
-    request(app, 72, "3학년 3개 반, 과학실 사용 가능합니다.");
+    const p = PR("p02"), app = base("app-sample1", "s01", "p02", { region: "동부", grade: 5, students: 75, classes: 3, mode: "class", offer: 650000 }, 72);
+    request(app, 72, "5학년 3개 반, 컴퓨터실 사용 가능합니다.");
     ev(app, "", "신청", "신청 접수", "school", app.schoolName + " · " + app.teacherName, "", ago(72));
-    const q = quote(app, p, 60, addDays(5), { text: "3개 반 × 4차시 기준입니다." });
+    const q = quote(app, p, 60, addDays(5), { text: "3개 반 × 3차시 기준입니다." });
     ev(app, "신청", "견적", "견적 제안", "vendor", app.vendorName, "합계 " + money(quoteTotals(q).total), ago(60));
-    app.thread.push({ id: uid("m"), type: "msg", by: "school", name: app.schoolName + " · " + app.teacherName, text: "화요일 1~2교시 위주로 가능할까요?", at: ago(50) });
-    app.thread.push({ id: uid("m"), type: "msg", by: "vendor", text: "네, 화·수요일 오전으로 맞춰 드리겠습니다.", at: ago(49) });
+    app.thread.push({ id: uid("m"), type: "msg", by: "school", name: app.schoolName + " · " + app.teacherName, text: "월·수요일 1~3교시 위주로 가능할까요?", at: ago(50) });
+    app.thread.push({ id: uid("m"), type: "msg", by: "vendor", text: "네, 월·수요일 오전으로 맞춰 드리겠습니다.", at: ago(49) });
     startAgreement(app, q);
     app.thread.push({ id: uid("m"), type: "system", by: "system", text: "학교가 견적(" + money(quoteTotals(q).total) + ")을 수락했습니다. 연락처가 공개되고 시간표·서류 탭이 열렸습니다.", at: ago(48) });
     app.status = "합의"; app.updatedAt = ago(20);
     ev(app, "견적", "합의", "견적 수락·합의", "school", app.schoolName + " · " + app.teacherName, money(quoteTotals(q).total), ago(48));
-    const days = weekdaysFrom(addDays(7), 10).filter(d => ["화", "수"].includes(dayOf(d)));
+    const days = weekdaysFrom(addDays(7), 10).filter(d => ["월", "수"].includes(dayOf(d)));
     app.schedule.slots.forEach((s, i) => {
       const sessionIdx = s.session - 1, day = days[sessionIdx] || days[days.length - 1], groupIdx = ["1반", "2반", "3반"].indexOf(s.group);
       if (s.session <= 2) Object.assign(s, { date: day, start: String(1 + groupIdx), span: "1", by: "vendor", okSchool: true, okVendor: true });
@@ -105,8 +107,8 @@ function seedSampleApps(store) {
   }
   /* 예시 4: 푸른고 ↔ 내일설계 · 업체 미응답(관리자 '처리 필요') */
   {
-    const app = base("app-sample4", "s03", "p14", { region: "강서양천", grade: 10, students: 200, classes: 8, mode: "class", offer: 2600000 }, 50);
-    request(app, 50, "고1 8개 반, 3월 넷째 주 희망합니다.");
+    const app = base("app-sample4", "s03", "p15", { region: "강서양천", grade: 10, students: 200, classes: 8, mode: "class", offer: 1500000 }, 50);
+    request(app, 50, "고1 8개 반 과목 선택 코칭, 3월 넷째 주 희망합니다.");
     ev(app, "", "신청", "신청 접수", "school", app.schoolName + " · " + app.teacherName, "", ago(50));
     seen(app, "school", ago(50));
     store.applications.push(app);

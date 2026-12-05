@@ -90,13 +90,18 @@ function loginOk(role, account, extra) {
 /* ============================================================
    모달 열기
    ============================================================ */
-function openApply(pid) {
+/* 같은 프로그램에 진행 중인 신청이 있어도, 입력한 조건을 버리지 않고 학교가 고르게 합니다 */
+function openApply(pid, skipDupCheck) {
   const me = currentAccount("school"); if (!me) return;
   const r = rankedResults.find(x => x.program.id === pid); if (!r) return;
-  const dup = db.applications.find(a => a.schoolId === me.id && a.programId === pid && !CLOSED.includes(a.status));
-  if (dup) { showToast("이 프로그램은 이미 협의 중인 신청이 있습니다. 해당 신청으로 이동합니다."); ui.schoolTab = "mine"; ui.openApp.school = dup.id; ui.detailTab = "talk"; render(); return; }
+  const dup = !skipDupCheck && db.applications.find(a => a.schoolId === me.id && a.programId === pid && !CLOSED.includes(a.status));
+  if (dup) {
+    const amt = displayAmount(dup);
+    openModal('<form id="dupForm" data-id="' + h(pid) + '"><h2 id="modalTitle">이 프로그램으로 진행 중인 신청이 이미 있습니다</h2><p>기존 신청과 지금 입력한 조건이 다르면 <b>새로 신청</b>하세요. 새 신청은 지금 입력한 조건 그대로 업체에 전달됩니다.</p><table class="data-table"><thead><tr><th></th><th>기존 신청' + (dup.sample ? ' <span class="tag gray">예시 데이터</span>' : '') + '</th><th>지금 입력한 조건</th></tr></thead><tbody><tr><th>대상</th><td>' + formatGrade(dup.grade) + '학년 ' + dup.students + '명 / ' + dup.classes + '학급</td><td><b>' + formatGrade(query.grade) + '학년 ' + r.plan.students + '명 / ' + r.plan.classes + '학급</b></td></tr><tr><th>운영</th><td>' + dup.groups + '그룹 × ' + dup.sessions + '차시</td><td><b>' + r.plan.groups + '그룹 × ' + r.plan.sessions + '차시</b></td></tr><tr><th>금액</th><td>' + amt[1] + ' ' + money(amt[0]) + '</td><td><b>예상 ' + money(r.plan.total) + '</b></td></tr><tr><th>상태</th><td>' + h(APP_STATUS[dup.status].label) + ' · ' + fmtD(dup.createdAt) + '</td><td>-</td></tr></tbody></table><div class="modal-actions"><button class="btn" type="button" data-action="open-dup" data-id="' + h(dup.id) + '">기존 신청 보기</button><button class="btn primary" type="submit">지금 조건으로 새로 신청</button></div></form>', true);
+    return;
+  }
   const p = r.program, e = r.plan;
-  openModal('<form id="applyForm" data-id="' + h(p.id) + '"><h2 id="modalTitle">프로그램 신청</h2><p>' + h(p.title) + ' · ' + h(r.vendor.name) + '<br>업체가 신청을 보고 강사비와 재료비/렌털비를 나눈 견적을 보냅니다. 견적이 맞지 않으면 수정 요청을 반복할 수 있습니다. 교사가 고르기 전에는 업체에 연락하지 않습니다.</p><div class="app-details"><div class="app-detail"><span>운영</span><b>' + (e.mode === "class" ? "학급별" : "합반") + ' · ' + e.groups + '그룹 × ' + e.sessions + '차시</b></div><div class="app-detail"><span>예상 강사비</span><b>' + money(e.instructor) + '</b></div><div class="app-detail"><span>예상 ' + (p.materialType === "없음" ? "재료비" : h(p.materialType)) + '</span><b>' + money(e.material) + '</b></div></div>' + (r.capacityFit ? '' : '<div class="cancel-banner">1회 수업 인원(' + e.headcount + '명)이 정원(' + e.cap + '명)을 넘습니다. 업체와 분반 여부를 협의하세요.</div>') + '<div class="form-grid"><div class="field"><label>학교 제시 예산(선택)</label><input name="offerBudget" type="number" min="0" step="10000" value="' + h(programBudget(query) || "") + '"></div><div class="field"><label>희망 시작일</label><input name="wishDate" type="date" value="' + h(query.date) + '"></div><div class="field full"><label>희망 요일 (업체 운영: ' + h(p.days.join("·")) + ')</label>' + checkGroup("wishDays", WEEKDAYS, p.days) + '</div><div class="field full"><label>희망 교시</label>' + checkGroup("wishPeriods", PERIODS, [1, 2, 3, 4, 5]) + '</div><div class="field full"><label>업체에 전달할 요청(선택)</label><textarea name="memo" maxlength="400" placeholder="공간, 준비물, 일정 등. 학생 이름·연락처는 쓰지 마세요."></textarea></div></div><div class="modal-actions"><button class="btn" type="button" data-action="close-modal">돌아가기</button><button class="btn primary" type="submit">신청 보내기</button></div></form>', true);
+  openModal('<form id="applyForm" data-id="' + h(p.id) + '"><h2 id="modalTitle">프로그램 신청</h2><p>' + h(p.title) + ' · ' + h(r.vendor.name) + '<br>업체가 신청을 보고 강사비와 재료비/렌털비를 나눈 견적을 보냅니다. 견적이 맞지 않으면 수정 요청을 반복할 수 있습니다. 교사가 고르기 전에는 업체에 연락하지 않습니다.</p><div class="app-details four"><div class="app-detail"><span>업체에 전달할 대상</span><b>' + formatGrade(query.grade) + '학년 ' + e.students + '명 / ' + e.classes + '학급</b></div><div class="app-detail"><span>운영</span><b>' + (e.mode === "class" ? "학급별" : "합반") + ' · ' + e.groups + '그룹 × ' + e.sessions + '차시</b></div><div class="app-detail"><span>예상 강사비</span><b>' + money(e.instructor) + '</b></div><div class="app-detail"><span>예상 ' + (p.materialType === "없음" ? "재료비" : h(p.materialType)) + '</span><b>' + money(e.material) + '</b></div></div>' + (r.capacityFit ? '' : '<div class="cancel-banner">1회 수업 인원(' + e.headcount + '명)이 정원(' + e.cap + '명)을 넘습니다. 업체와 분반 여부를 협의하세요.</div>') + '<div class="form-grid"><div class="field"><label>학교 제시 예산(선택)</label><input name="offerBudget" type="number" min="0" step="10000" value="' + h(programBudget(query) || "") + '"></div><div class="field"><label>희망 시작일</label><input name="wishDate" type="date" value="' + h(query.date) + '"></div><div class="field full"><label>희망 요일 (업체 운영: ' + h(p.days.join("·")) + ')</label>' + checkGroup("wishDays", WEEKDAYS, p.days) + '</div><div class="field full"><label>희망 교시</label>' + checkGroup("wishPeriods", PERIODS, [1, 2, 3, 4, 5]) + '</div><div class="field full"><label>업체에 전달할 요청(선택)</label><textarea name="memo" maxlength="400" placeholder="공간, 준비물, 일정 등. 학생 이름·연락처는 쓰지 마세요."></textarea></div></div><div class="modal-actions"><button class="btn" type="button" data-action="close-modal">돌아가기</button><button class="btn primary" type="submit">신청 보내기</button></div></form>', true);
 }
 function openQuote(app) {
   const prev = latestQuote(app), p = programById(app.programId) || {};
@@ -385,6 +390,7 @@ const FORMS = {
     sysMsg(app, sideLabel(viewer()) + ": " + def.label + (def.mode === "check" ? " 조회 완료" : " 제출 완료(플랫폼 밖)"));
     app.updatedAt = stamp(); saveAndRender("표시했습니다.");
   },
+  dupForm(f) { const pid = f.dataset.id; closeModal(); openApply(pid, true); },
   reasonForm(f) {
     const reason = String(new FormData(f).get("reason") || "").trim();
     if (f.dataset.required && !reason) return showToast("사유를 적어 주세요.");
@@ -440,6 +446,7 @@ const ACTIONS = {
     ui.openApp[portal] = app.id; ui.detailTab = app.status === "합의" && portal !== "admin" ? "schedule" : "talk"; render(); window.scrollTo(0, 0);
   },
   "close-app": () => { ui.openApp[portal] = ""; render(); },
+  "open-dup": t => { closeModal(); ui.schoolTab = "mine"; ui.openApp.school = t.dataset.id; ui.detailTab = "talk"; render(); window.scrollTo(0, 0); },
   "compare": t => { const id = t.dataset.id; compareIds = compareIds.includes(id) ? compareIds.filter(x => x !== id) : compareIds.concat([id]).slice(-3); refreshResults(); },
   "clear-compare": () => { compareIds = []; refreshResults(); },
   "apply": t => openApply(t.dataset.id),
@@ -555,8 +562,23 @@ function isEditing() {
   if (a.id === "msgText") return false; // 메시지 입력 중에도 새 메시지는 바로 보여 줌(입력 내용은 유지)
   return /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
 }
+/* 다른 칸·탭에서 내 신청에 무언가 도착하면 알림(실시간 반영이 눈에 보이게) */
+const NOTICE_LABEL = { request: "새 신청", quote: "견적 도착", counter: "수정 요청 도착", msg: "새 메시지", admin: "운영팀 안내" };
+function remoteNotice(oldApp, newApp) {
+  if (!newApp || newApp.sample || (portal !== "school" && portal !== "vendor")) return "";
+  const me = currentAccount(portal); if (!me) return "";
+  if ((portal === "school" ? newApp.schoolId : newApp.vendorId) !== me.id) return "";
+  if (!oldApp) return portal === "vendor" ? "📥 새 신청 도착: " + newApp.schoolName + " · " + newApp.programTitle + " (" + formatGrade(newApp.grade) + "학년 " + newApp.students + "명 / " + newApp.classes + "학급)" : "";
+  const added = newApp.thread.slice(oldApp.thread.length).filter(t => t.by === other(portal) || t.by === "admin");
+  if (added.length) { const t = added[added.length - 1]; return "🔔 " + (NOTICE_LABEL[t.type] || "새 소식") + ": " + (portal === "school" ? newApp.vendorName : newApp.schoolName) + " · " + newApp.programTitle; }
+  if (oldApp.status !== newApp.status) return "🔔 상태 변경: " + newApp.programTitle + " → " + (APP_STATUS[newApp.status] || { label: newApp.status }).label;
+  return "";
+}
 function handleRemote(key, str) {
+  const oldApp = key.indexOf("app_") === 0 ? findApp(key.slice(4)) : null;
+  const oldCopy = oldApp ? { thread: oldApp.thread.slice(), status: oldApp.status } : null;
   db = Store.applyRemote(db, key, str);
+  if (key.indexOf("app_") === 0) { const note = remoteNotice(oldCopy, findApp(key.slice(4))); if (note) setTimeout(() => showToast(note), 120); }
   clearTimeout(remoteTimer);
   remoteTimer = setTimeout(() => {
     if (query) rankedResults = rankPrograms(query);
