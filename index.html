@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="예산잇다 — 학교 교육사업 업체 추천·견적 협의·시간표·서류를 잇는 시연용 시제품 (에듀잇 Edu-it 팀)">
+<title>예산잇다 · 시제품 v3</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="#/" aria-label="예산잇다 처음 화면">
+      <div class="brand-mark">잇</div>
+      <div><span class="brand-name">예산잇다</span><span class="brand-sub">학교 교육사업 매칭 · 시제품 v3</span></div>
+    </a>
+    <nav class="portal-nav" aria-label="페이지 이동">
+      <a href="#/school" data-portal="school">학교</a>
+      <a href="#/vendor" data-portal="vendor">업체</a>
+      <a href="#/admin" data-portal="admin">관리자</a>
+    </nav>
+    <div id="userArea"></div>
+    <a class="split-link" href="split.html" title="한 화면에 학교·업체를 나란히 띄웁니다">⇆ 분할 화면</a>
+    <div class="storage-badge" id="storageBadge"><span class="storage-dot"></span><span class="storage-text">불러오는 중</span></div>
+  </div>
+</header>
+<main class="shell">
+  <div class="demo-notice"><span class="icon">ⓘ</span><div><b>시제품 안내</b> 학교·업체·프로그램·신청은 모두 가상 예시입니다. 비밀번호 접속은 시연용이며 실제 서버 인증·권한 검증이 아닙니다. 공개 사이트이므로 실제 개인정보(학생 정보·실명·연락처·주민등록번호 등)는 입력하지 마세요.</div></div>
+  <div id="app" aria-live="polite"><div class="loading">불러오는 중…</div></div>
+</main>
+<footer class="footer">에듀잇(Edu-it) · 예산잇다 시연용 프로토타입 · 실제 견적·계약·서류 처리는 학교 규정과 관련 법령에 따라 별도로 확인해야 합니다.</footer>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+
+<!-- Firebase를 쓰려면 firebase-config.js만 고치면 됩니다. 아래 순서는 바꾸지 마세요. -->
+<script src="firebase-config.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/views.js"></script>
+<script src="assets/js/seed.js"></script>
+<script src="assets/js/actions.js"></script>
+</body>
+</html>

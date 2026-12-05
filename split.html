@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예산잇다 · 시연 분할 화면</title>
+<style>
+:root{--ink:#172923;--muted:#65756e;--line:#dce6df;--green:#146b52;--blue:#315f91;--purple:#65518a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#e9eee9;color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.bar b{font-size:14px;margin-right:6px}
+.bar label{display:flex;align-items:center;gap:5px;color:var(--muted);font-weight:700}
+.bar select,.bar button,.bar a{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;color:var(--ink);text-decoration:none;cursor:pointer}
+.bar .grow{flex:1}
+.bar .hint{color:var(--muted);font-size:11px}
+.panes{flex:1;display:grid;grid-template-columns:var(--left,1fr) 6px var(--right,1fr);min-height:0}
+.panes iframe{width:100%;height:100%;border:0;background:#fff;min-width:0}
+.divider{background:#cfd9d1}
+.tag{display:inline-block;width:9px;height:9px;border-radius:50%}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>예산잇다 시연 분할 화면</b>
+  <label><span class="tag" style="background:var(--green)"></span>왼쪽
+    <select id="leftSel"><option value="school">학교</option><option value="vendor">업체</option><option value="admin">관리자</option></select></label>
+  <label><span class="tag" style="background:var(--blue)"></span>오른쪽
+    <select id="rightSel"><option value="school">학교</option><option value="vendor" selected>업체</option><option value="admin">관리자</option></select></label>
+  <button type="button" data-ratio="1fr,1fr">5 : 5</button>
+  <button type="button" data-ratio="3fr,2fr">6 : 4</button>
+  <button type="button" data-ratio="2fr,3fr">4 : 6</button>
+  <span class="grow"></span>
+  <span class="hint">칸마다 따로 접속됩니다 · 화면이 좁으면 Ctrl + − 로 축소</span>
+  <a href="index.html">한 화면으로 ↗</a>
+</div>
+<div class="panes" id="panes">
+  <iframe id="leftFrame" title="왼쪽 칸"></iframe>
+  <div class="divider"></div>
+  <iframe id="rightFrame" title="오른쪽 칸"></iframe>
+</div>
+<script>
+(function () {
+  "use strict";
+  var KEY = "yesanitda.split.v3";
+  var state = { left: "school", right: "vendor", ratio: "1fr,1fr" };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+  var panes = document.getElementById("panes");
+  var frames = { left: document.getElementById("leftFrame"), right: document.getElementById("rightFrame") };
+  var sels = { left: document.getElementById("leftSel"), right: document.getElementById("rightSel") };
+  var extra = /[?&]local=1(&|$)/.test(location.search) ? "&local=1" : ""; // 비상용: 이 브라우저 저장으로 강제
+  function paneUrl(side, role) { return "index.html?pane=" + (side === "left" ? "L" : "R") + extra + "#/" + role; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function setRatio(r) { var p = r.split(","); panes.style.setProperty("--left", p[0]); panes.style.setProperty("--right", p[1]); state.ratio = r; save(); }
+  function go(side, role) {
+    state[side] = role; save();
+    var f = frames[side];
+    try { f.contentWindow.location.hash = "#/" + role; }
+    catch (e) { f.src = paneUrl(side, role); }
+  }
+  ["left", "right"].forEach(function (side) {
+    sels[side].value = state[side];
+    frames[side].src = paneUrl(side, state[side]);
+    sels[side].addEventListener("change", function () { go(side, sels[side].value); });
+  });
+  document.querySelectorAll("[data-ratio]").forEach(function (b) { b.addEventListener("click", function () { setRatio(b.getAttribute("data-ratio")); }); });
+  setRatio(state.ratio);
+})();
+</script>
+</body>
+</html>
