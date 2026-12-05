@@ -290,3 +290,5 @@ body.in-pane .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 body.in-pane .stat{padding:9px 11px}
 body.in-pane .stat .value{font-size:18px}
 body.in-pane .storage-badge{display:none}
+
+.app-card.is-sample{background:#fbfcfb;border-style:dashed}
