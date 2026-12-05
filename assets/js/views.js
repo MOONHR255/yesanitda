@@ -11,7 +11,7 @@ let db = null;
 let portal = "";
 const ui = {
   loginMode: { school: "login", vendor: "login" }, loginPrefill: { school: {}, vendor: {} },
-  schoolTab: "find", vendorTab: "inbox", adminTab: "overview",
+  schoolTab: "home", vendorTab: "inbox", adminTab: "overview",
   openApp: { school: "", vendor: "", admin: "" }, detailTab: "talk",
   listFilter: { school: "", vendor: "", admin: "" }, programFilter: "", adminAppView: "queue"
 };
@@ -129,13 +129,15 @@ function renderSchool() {
   let html = hero("학교 페이지 · " + h(me.name) + " · " + h(teacherName()) + " 선생님", "필요한 프로그램을 찾고<br>견적·시간표·서류까지 한 곳에서.", "", "");
   const unread = myApps.reduce((n, a) => n + unreadCount(a, "school"), 0);
   html += renderStats([["견적 확인 필요", myApps.filter(a => a.status === "견적").length, "수락 또는 수정 요청"], ["시간표·서류", myApps.filter(a => a.status === "합의").length, "합의 후 준비 중"], ["확정·수업", myApps.filter(a => ["확정","진행"].includes(a.status)).length, "수업 예정·진행"], ["새 메시지", unread, "업체·운영팀 메시지"]]);
-  html += renderTabs([["find", "프로그램 찾기·신청"], ["mine", "신청 현황·협의", myApps.length], ["profile", "학교 정보"]], ui.schoolTab, "school-tab");
+  html += renderTabs([["home", "내 사업·마감", myProjects(me.id).length || ""], ["find", "프로그램 찾기·신청"], ["mine", "신청 현황·협의", myApps.length], ["profile", "학교 정보"]], ui.schoolTab, "school-tab");
+  if (ui.schoolTab === "home") return html + renderProjectHome(me);
   if (ui.schoolTab === "mine") {
     const app = ui.openApp.school && findApp(ui.openApp.school);
     if (app && app.schoolId === me.id) return html + renderAppDetail(app, "school");
     return html + renderAppList(myApps, "school");
   }
   if (ui.schoolTab === "profile") return html + renderSchoolProfile(me);
+  html += activeProjectBanner(me);
   html += '<div class="layout"><section class="panel"><h2>요청 조건</h2><p class="panel-intro">학생 이름·연락처는 입력하지 않습니다. 인원은 <b>학년 전체</b> 학생 수로 넣으면 학급당 인원이 자동 계산됩니다.</p><form id="searchForm" novalidate><div class="form-grid">';
   html += '<div class="field"><label for="q-region">운영 지역</label><select id="q-region" name="region">' + optionList(REGIONS, query.region) + '</select></div>';
   html += '<div class="field"><label for="q-grade">대상 학년</label><select id="q-grade" name="grade">' + optionList(Array.from({ length: 12 }, (_, i) => [i + 1, formatGrade(i + 1) + "학년"]), query.grade) + '</select></div>';
@@ -207,7 +209,8 @@ function renderVendor() {
   let html = hero("업체 페이지 · " + h(me.name), "학교 요청에 견적을 보내고<br>시간표·서류까지 마무리하세요.", "", '<button class="btn primary" data-action="new-program">+ 프로그램 등록</button>');
   if (me.status !== "승인") html += '<div class="vendor-banner"><b>업체 심사 상태: ' + h(me.status) + '</b> · ' + (me.status === "반려" ? "반려 사유: " + h(me.statusReason || "-") + " · 업체 정보를 고쳐 저장하면 재심사를 요청합니다." : "관리자 승인 전에는 프로그램이 학교 추천에 나오지 않습니다. 프로그램은 미리 등록해 둘 수 있습니다.") + '</div>';
   html += renderStats([["새 신청", apps.filter(a => a.status === "신청" || a.status === "조율").length, "견적 작성 필요"], ["진행 중", apps.filter(a => ["견적","합의","확정","진행"].includes(a.status)).length, "협의·준비·수업"], ["노출 프로그램", progs.filter(p => p.status === "승인" && !p.hidden).length + " / " + progs.length, "심사 중 " + progs.filter(p => p.status === "대기").length + "개"], ["새 메시지", apps.reduce((n, a) => n + unreadCount(a, "vendor"), 0), "학교·운영팀 메시지"]]);
-  html += renderTabs([["inbox", "받은 신청·협의", apps.length], ["programs", "내 프로그램", progs.length], ["profile", "업체 정보"]], ui.vendorTab, "vendor-tab");
+  html += renderTabs([["inbox", "받은 신청·협의", apps.length], ["programs", "내 프로그램", progs.length], ["report", "지역 수요 리포트" + (me.subscribed ? "" : " (구독)")], ["profile", "업체 정보"]], ui.vendorTab, "vendor-tab");
+  if (ui.vendorTab === "report") return html + renderDemandReport(me);
   if (ui.vendorTab === "inbox") {
     const app = ui.openApp.vendor && findApp(ui.openApp.vendor);
     if (app && app.vendorId === me.id) return html + renderAppDetail(app, "vendor");
@@ -257,6 +260,7 @@ function renderAppDetail(app, viewer) {
     if (v.expired || (v.days != null && v.days <= 1)) html += '<div class="cancel-banner"><b>⏰ 견적·일정 ' + h(v.label) + '</b> · ' + (v.expired ? (viewer === "vendor" ? "학교가 수락할 수 없습니다. 일정을 다시 확인해 재견적을 보내 주세요." : "업체가 일정을 보장하지 않습니다. 수정 요청으로 재견적을 받으세요.") : "기간 안에 수락하지 않으면 업체가 일정을 다른 학교에 배정할 수 있습니다.") + '</div>';
   }
   html += contactBox(app, viewer);
+  if (viewer === "school" && app.projectId && findProject(app.projectId)) html += '<p class="small-muted" style="margin:8px 0 0">📁 연결된 사업: <button class="link-btn" data-action="open-project" data-id="' + h(app.projectId) + '" data-tab="record">' + h(findProject(app.projectId).title) + '</button></p>';
   if (viewer === "admin") html += adminAppPanel(app);
   if (app.status === "합의") html += '<div class="notice-card"><strong>계약·수업 확정까지 남은 일</strong><ul class="todo"><li class="' + (r.slotsTotal && r.scheduleOk === r.slotsTotal ? "done" : "") + '">시간표 양측 확인 ' + r.scheduleOk + '/' + r.slotsTotal + '</li><li class="' + (r.hasInstructor ? "done" : "") + '">업체 강사 등록</li><li class="' + (r.docsTotal && r.docsOk === r.docsTotal ? "done" : "") + '">서류 확인 ' + r.docsOk + '/' + r.docsTotal + '</li></ul></div>';
   const acts = detailActions(app, viewer, r);
@@ -293,6 +297,7 @@ function detailActions(app, viewer, r) {
     if (PRE_AGREE.includes(app.status)) a += '<button class="btn small" data-action="cancel-before" data-id="' + id + '">신청 취소</button>';
     if (app.status === "합의") a += '<button class="btn primary small" data-action="finalize" data-id="' + id + '" ' + (r.ready ? "" : 'disabled title="시간표·강사·서류가 모두 완료되어야 합니다"') + '>계약·수업 확정</button>';
     if (app.status === "진행") a += '<button class="btn primary small" data-action="complete" data-id="' + id + '">수업 완료·후기</button>';
+    if (!PRE_AGREE.includes(app.status) && !["거절", "취소", "만료"].includes(app.status)) a += '<button class="btn small" data-action="selection-doc" data-id="' + id + '">📄 선정 사유서</button>';
   } else {
     if (app.status === "신청" || app.status === "조율") a += '<button class="btn primary small" data-action="quote" data-id="' + id + '">' + (app.status === "조율" ? "재견적 보내기" : "견적 보내기") + '</button>';
     if (app.status === "견적") a += '<button class="btn small" data-action="quote" data-id="' + id + '">견적 고쳐서 다시 보내기</button>';
@@ -518,6 +523,6 @@ function renderAdminDocs() {
 function renderAdminData() {
   const inf = Store.info();
   const modeText = { firebase: "Firebase Firestore 실시간 공유", local: "이 브라우저 저장(localStorage)", fallback: "Firebase 연결 실패 → 이 브라우저 저장", memory: "임시 저장(새로고침 시 사라짐)" }[inf.mode];
-  const counts = [["schools", db.schools.length], ["vendors", db.vendors.length], ["programs", db.programs.length], ["applications", db.applications.length], ["messages+quotes", db.applications.reduce((n, a) => n + a.thread.length, 0)], ["schedule_slots", db.applications.reduce((n, a) => n + (a.schedule ? a.schedule.slots.length : 0), 0)], ["documents", db.applications.reduce((n, a) => n + (a.docs || []).length, 0)], ["application_events", db.applications.reduce((n, a) => n + (a.events || []).length, 0)], ["admin_logs", db.adminLogs.length]];
+  const counts = [["schools", db.schools.length], ["vendors", db.vendors.length], ["programs", db.programs.length], ["applications", db.applications.length], ["projects(학교 사업)", (db.projects || []).length], ["messages+quotes", db.applications.reduce((n, a) => n + a.thread.length, 0)], ["schedule_slots", db.applications.reduce((n, a) => n + (a.schedule ? a.schedule.slots.length : 0), 0)], ["documents", db.applications.reduce((n, a) => n + (a.docs || []).length, 0)], ["application_events", db.applications.reduce((n, a) => n + (a.events || []).length, 0)], ["admin_logs", db.adminLogs.length]];
   return '<div class="admin-grid"><section class="panel"><h2>저장 방식</h2><table class="data-table"><tbody><tr><th>현재</th><td><b>' + h(modeText) + '</b></td></tr>' + (inf.mode === "firebase" ? '<tr><th>프로젝트</th><td>' + h(inf.detail) + '</td></tr><tr><th>컬렉션</th><td>' + h(inf.collection) + '</td></tr>' : '') + (inf.mode === "fallback" ? '<tr><th>실패 이유</th><td>' + h(inf.detail) + '</td></tr>' : '') + '</tbody></table><p class="small-muted" style="margin-top:10px">' + (inf.mode === "firebase" ? "모든 기기에서 같은 데이터를 봅니다. 인터넷이 불안하면 주소 끝에 ?local=1 을 붙여 이 브라우저 저장으로 시연할 수 있습니다." : "같은 브라우저의 탭·창·분할 화면끼리만 공유됩니다. 다른 기기와 공유하려면 README의 ‘Firebase 연결하기’를 따라 firebase-config.js를 채우세요.") + '</p><h3>백업·초기화</h3><div class="row-flex"><button class="btn small" data-action="export-json">JSON 백업</button><button class="btn small" data-action="export-csv">신청 CSV</button><button class="btn small danger" data-action="reset-demo">시연 데이터 초기화</button></div><p class="small-muted" style="margin-top:8px">초기화는 ' + (inf.mode === "firebase" ? "Firebase의 공유 데이터 전체" : "이 브라우저의 데이터") + '를 처음 상태로 되돌립니다. 시연 직전에 한 번 실행하세요.</p></section><section class="panel"><h2>현재 레코드</h2><table class="data-table"><thead><tr><th>테이블</th><th>레코드</th></tr></thead><tbody>' + counts.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join("") + '</tbody></table><h3>권한 원칙(정식 출시 기준)</h3><ul class="small-muted"><li>학교: 자기 학교 신청만 · 업체: 자기에게 온 신청만</li><li>관리자: 승인·반려·노출 중지, 신청 열람(열람 기록), 서류는 상태만</li><li>이 시제품의 비밀번호 접속·공유 저장은 접근 통제가 아님 → 로그인 + 행 단위 권한(RLS) 필요</li></ul></section></div>';
 }

@@ -82,9 +82,10 @@ function loginOk(role, account, extra) {
   loginFail[role] = { n: 0, until: 0 };
   session[role] = Object.assign({ id: account.id }, extra || {}); saveSession();
   account.lastLoginAt = stamp(); saveStore();
-  if (role === "school") { query = defaultQuery(account); compareIds = []; rankedResults = rankPrograms(query); ui.schoolTab = "find"; }
+  if (role === "school") { query = defaultQuery(account); compareIds = []; rankedResults = rankPrograms(query); ui.schoolTab = "home"; ui.openProject = ""; ui.activeProject = ""; }
   ui.openApp[role] = "";
   render();
+  if (role === "school") { const due = dueNotices(account.id); if (due.length) setTimeout(() => showToast("🔔 일정 안내: " + due[0].i.label + " " + ddayLabel(due[0].d) + " (" + due[0].p.title + ")" + (due.length > 1 ? " 외 " + (due.length - 1) + "건" : "")), 1600); }
 }
 
 /* ============================================================
@@ -317,6 +318,7 @@ const FORMS = {
     const app = { id: uid("app"), programId: p.id, programTitle: p.title, kind: p.kind, vendorId: p.vendorId, vendorName: r.vendor.name, schoolId: me.id, schoolName: me.name, teacherName: teacherName(), region: query.region, grade: query.grade, students: e.students, classes: e.classes, perClass: e.perClass, mode: e.mode, groups: e.groups, sessions: e.sessions, estimate: { instructor: e.instructor, material: e.material, total: e.total }, extraCost: Number(query.extraCost) || 0, offerBudget: Number(d.get("offerBudget")) || 0, wishDate: String(d.get("wishDate") || ""), wishDays: checkedValues(f, "wishDays"), wishPeriods: checkedValues(f, "wishPeriods").map(Number), status: "신청", thread: [], events: [], agreedQuoteId: null, schedule: null, instructors: [], docs: [], cancelRequest: null, fee: null, review: null, adminNote: "", createdAt: stamp(), updatedAt: stamp() };
     app.thread.push({ id: uid("m"), type: "request", by: "school", name: me.name + " · " + teacherName(), offerBudget: app.offerBudget, wishDate: app.wishDate, wishDays: app.wishDays, wishPeriods: app.wishPeriods, text: String(d.get("memo") || "").trim(), at: stamp() });
     addEvent(app, "", "신청", "신청 접수", "school", "추천 " + r.score + "점 · 예상 " + money(e.total));
+    app.selection = selectionSnapshot(r); linkAppToProject(app, me);
     db.applications.push(app); setSeen(app.id, "school");
     ui.schoolTab = "mine"; ui.openApp.school = app.id; ui.detailTab = "talk";
     saveAndRender("신청을 보냈습니다. 업체 견적이 오면 여기에서 확인합니다.");
@@ -591,23 +593,4 @@ function handleRemote(key, str) {
 }
 document.addEventListener("focusout", () => { setTimeout(() => { if (pendingRefresh && !modalOpen && !isEditing()) { pendingRefresh = false; render(); } }, 120); });
 function handleStoreStatus(level, msg) { if (level === "error") showToast(msg); }
-
-/* ============================================================
-   시작
-   ============================================================ */
-(function boot() {
-  if (IN_PANE) document.body.classList.add("in-pane");
-  $("#app").innerHTML = '<div class="empty" style="margin-top:30px">데이터를 불러오는 중…' + (window.FIREBASE_CONFIG ? "<br>(Firebase 연결 중, 최대 9초)" : "") + '</div>';
-  Store.init({ version: APP_VERSION, fresh: () => freshStore(true), onRemote: handleRemote, onStatus: handleStoreStatus }).then(loaded => {
-    db = loaded;
-    parseRoute();
-    const me = currentAccount("school");
-    query = defaultQuery(me);
-    rankedResults = rankPrograms(query);
-    render();
-    if (Store.info().mode === "fallback") showToast("Firebase에 연결하지 못해 이 브라우저 저장으로 동작합니다.");
-  }).catch(err => {
-    console.error(err);
-    $("#app").innerHTML = '<div class="empty">데이터를 불러오지 못했습니다: ' + h(err && err.message) + '<br>주소 끝에 ?local=1 을 붙여 다시 열어 보세요.</div>';
-  });
-})();
+/* 시작(boot)은 main.js에 있습니다 — 모든 기능 파일을 읽은 뒤 실행 */

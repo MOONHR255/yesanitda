@@ -9,10 +9,37 @@ function freshStore(withSamples) {
     version: APP_VERSION, resetAt: stamp(),
     admins: [{ id: "a01", name: "운영 관리자", pw: hashPw("a01", DEMO_PW.admin) }],
     schools: seedSchools(), vendors: seedVendors(), programs: seedPrograms(),
-    applications: [], seen: [], adminLogs: [{ id: uid("log"), text: "시연 데이터 초기화", by: "시스템", at: stamp() }]
+    applications: [], projects: [], seen: [], adminLogs: [{ id: uid("log"), text: "시연 데이터 초기화", by: "시스템", at: stamp() }]
   };
-  if (withSamples) seedSampleApps(store);
+  if (withSamples) { seedSampleApps(store); seedSampleProject(store); }
   return store;
+}
+
+/* 예시 사업: 한빛초 · 지침 요약·예산안 v1→v2(확정)·일정 안내(가까운 마감 D-1·D-6) */
+function seedSampleProject(store) {
+  const prev = db; db = store; // 추천 점수 계산이 db를 쓰므로 잠시 바꿔 끼움
+  try {
+    const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.getFullYear() + ". " + (x.getMonth() + 1) + ". " + x.getDate() + "."; };
+    const text = ["동부교육지원청(가상) — 디지털 시민성·AI 교육 지원사업 운영 지침(예시)", "가. 사업 기간: " + d(-120) + " ~ " + d(10), "나. 지원 대상: 관내 초등학교 5학년", "다. 지원 금액: 학교당 1,500,000원", "라. 편성 가능 항목: 강사비, 재료비, 렌털비, 차량 임차료", "마. 강사비는 총액의 80% 이내로 편성한다.", "바. 재료비는 총액의 30% 이내로 편성한다.", "사. 업무추진비, 식비는 편성 불가", "아. 운영 계획서 제출: " + d(-90) + "까지", "자. 중간 점검(운영 현황 보고): " + d(-30) + "까지", "차. 예산 집행 마감: " + d(1), "카. 결과 보고서 및 정산서 제출: " + d(6) + "까지"].join(String.fromCharCode(10));
+    const segs = toSegments(text, "");
+    const s = store.schools.find(x => x.id === "s01");
+    const p = { id: "proj-sample1", sample: true, schoolId: s.id, schoolName: s.name, title: "디지털 시민성·AI 교육 지원사업(예시)", createdBy: s.contactName, createdAt: new Date(Date.now() - 100 * 864e5).toISOString(), updatedAt: new Date(Date.now() - 2 * 864e5).toISOString(), guide: { docs: [{ name: "운영지침_예시.hwpx", at: stamp(), lines: segs.length, found: 0, masked: 0 }], items: ensureNeeded(extractGuide(segs, "운영지침_예시.hwpx")), confirmedAt: new Date(Date.now() - 99 * 864e5).toISOString(), confirmedBy: s.contactName }, cond: { region: "동부", grade: 5, students: 75, classes: 3, mode: "class", topic: "미디어·디지털 리터러시" }, budget: { versions: [], draft: null }, schedule: { optIn: true, offsets: [7, 1], off: {}, custom: [], includeClasses: false }, notes: {}, log: [] };
+    p.guide.items.forEach(i => { i.ok = true; }); p.guide.docs[0].found = p.guide.items.length;
+    const a1 = store.applications.find(a => a.id === "app-sample1"), a2 = store.applications.find(a => a.id === "app-sample2");
+    [[a1, { region: "동부", grade: 5, students: 75, classes: 3, mode: "class", topic: "미디어·디지털 리터러시", budget: 1500000, extraCost: 0, sessions: "", date: "" }], [a2, { region: "동부", grade: 5, students: 48, classes: 2, mode: "class", topic: "미래교육(AI·코딩)", budget: 1500000, extraCost: 0, sessions: "", date: "" }]].forEach(x => {
+      const list = rankPrograms(x[1]), r = list.find(y => y.program.id === x[0].programId);
+      if (r) x[0].selection = selectionSnapshot(r, list, x[1]);
+      x[0].projectId = p.id;
+    });
+    const v1 = linesFromQuote(agreedQuote(a1), a1), v2 = v1.concat(linesFromQuote(agreedQuote(a2), a2)).concat([{ id: uid("b"), cat: "프로그램 외 비용", label: "차량 임차료(버스)", amount: 0, basis: "학교 버스 이용(무료)" }]);
+    const ago = n => new Date(Date.now() - n * 864e5).toISOString();
+    p.budget.versions.push({ v: 1, at: ago(70), by: "시스템 초안", reason: a1.vendorName + " 합의 견적 기준 자동 작성", lines: v1, confirmed: false });
+    p.budget.versions.push({ v: 2, at: ago(36), by: s.contactName, reason: "코드숲 로봇 수업 합의분 추가, 버스는 학교 차량 이용", lines: v2, confirmed: true, confirmedAt: ago(35), confirmedBy: s.contactName });
+    p.budget.draft = clone(v2);
+    p.notes[a1.id] = "작년 운영 만족도가 높았고 월·수 오전 일정 확보가 가능함";
+    p.log = [{ at: ago(100), by: s.contactName, text: "사업 등록" }, { at: ago(100), by: s.contactName, text: "지침 읽기: 운영지침_예시.hwpx → 조건 " + p.guide.items.length + "개 추출" }, { at: ago(99), by: s.contactName, text: "지침 요약 교사 확인" }, { at: ago(70), by: "시스템", text: "예산안 v1(시스템 초안) 작성" }, { at: ago(36), by: s.contactName, text: "예산안 v2 저장: 코드숲 로봇 수업 합의분 추가" }, { at: ago(35), by: s.contactName, text: "예산안 v2 확정" }, { at: ago(30), by: s.contactName, text: "일정 안내 받기 선택 (D-7·D-1)" }];
+    store.projects.push(p);
+  } finally { db = prev; }
 }
 
 function seedSampleApps(store) {

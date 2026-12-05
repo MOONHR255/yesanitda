@@ -30,6 +30,7 @@
     ["programs", "prog_"],
     ["applications", "app_"],
     ["adminLogs", "log_"],
+    ["projects", "proj_"],   // 학교의 목적사업(지침·예산안·일정)
     ["seen", "seen_"]       // 읽음 표시는 신청 문서와 따로 저장(동시에 써도 메시지가 덮이지 않게)
   ];
   function split(db) {
