@@ -223,6 +223,57 @@ async function processGuideFiles(p, files) {
 function latestVersion(p) { const v = p.budget && p.budget.versions; return v && v.length ? v[v.length - 1] : null; }
 function draftLines(p) { if (!p.budget) p.budget = { versions: [], draft: null }; if (!p.budget.draft) p.budget.draft = latestVersion(p) ? clone(latestVersion(p).lines) : []; return p.budget.draft; }
 function linesTotal(lines) { return lines.reduce((n, l) => n + (Number(l.amount) || 0), 0); }
+/* 산출 근거 → 금액 자동 계산
+   예) "80,000원 × 4차시 × 5그룹" → 1,600,000 · "2,000원 × 125명 + 50,000원" → 300,000
+   - 곱하기: × x X * ✕ / 더하기 + / 빼기 - / 나누기 ÷ (‘원/시간’처럼 / 뒤가 글자면 단위로 봄)
+   - 200만원·3천원·2만 5천원·1.5만원, 10% 인식 · 괄호 안이 계산식이면 묶음, ‘(예상)’ 같은 메모는 무시
+   - ‘=’ 뒤(이미 적어 둔 결과)는 무시 · 계산식이 아니면 금액을 바꾸지 않음 */
+function calcBasis(text) {
+  const src = String(text || "");
+  if (!/\d/.test(src)) return { ok: false, empty: true };
+  let s = src.split(/=|＝/)[0];
+  s = s.replace(/[（(]([^()（）]*)[)）]/g, (m, inner) => /\d/.test(inner) && /[×xX*✕＊+＋\-－÷]/.test(inner) ? "(" + inner + ")" : " ");
+  s = s.replace(/[×✕＊]/g, "*").replace(/[＋]/g, "+").replace(/[－−–]/g, "-").replace(/÷/g, "/");
+  s = s.replace(/([\d가-힣%)])\s*[xX]\s*(?=[\d(])/g, "$1*");
+  const MULT = { "억": 1e8, "천만": 1e7, "백만": 1e6, "만": 1e4, "천": 1e3 };
+  const toks = []; let i = 0, hasOp = false, moneyLike = false;
+  while (i < s.length) {
+    const rest = s.slice(i), c = s[i];
+    if (/\s|[:：,·]/.test(c)) { i++; continue; }
+    const num = rest.match(/^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?/);
+    if (num) {
+      let v = Number((num[1] + (num[2] || "")).replace(/,/g, "")); i += num[0].length;
+      let r2 = s.slice(i), m = r2.match(/^\s*(억|천만|백만|만|천)/), big = 0;
+      if (m) { v *= MULT[m[1]]; big = MULT[m[1]]; i += m[0].length; moneyLike = true; r2 = s.slice(i); }
+      const pc = r2.match(/^\s*%/); if (pc) { v /= 100; i += pc[0].length; r2 = s.slice(i); }
+      const unit = r2.match(/^\s*([가-힣]+)/); if (unit) { if (/^원/.test(unit[1])) moneyLike = true; i += unit[0].length; }
+      const prev = toks[toks.length - 1];
+      // '2만 5천원'처럼 큰 단위 뒤에 작은 단위가 붙으면 합침
+      if (prev && prev.t === "n" && prev.big && (!big || big < prev.big) && v < prev.big) { prev.v += v; prev.big = big; continue; }
+      toks.push({ t: "n", v: v, big: big }); continue;
+    }
+    if (c === "/" && /^\/\s*[가-힣]/.test(rest)) { const w = rest.match(/^\/\s*[가-힣]+/); i += w[0].length; continue; } // '원/시간'
+    if ("*/+-()".includes(c)) { toks.push({ t: c }); if (c !== "(" && c !== ")") hasOp = true; i++; continue; }
+    if (/[가-힣A-Za-z]/.test(c)) { const w = rest.match(/^[가-힣A-Za-z]+/); i += w[0].length; continue; } // '강사비', '단가' 같은 말
+    return { ok: false, reason: "알 수 없는 기호 ‘" + c + "’" };
+  }
+  if (!toks.some(t => t.t === "n")) return { ok: false, empty: true };
+  if (!hasOp && !moneyLike) return { ok: false, reason: "단가 × 수량 형태가 아님" };
+  let k = 0;
+  const peek = () => toks[k], take = () => toks[k++];
+  function factor() { const t = take(); if (!t) throw 0; if (t.t === "n") return t.v; if (t.t === "(") { const v = expr(); if (!peek() || take().t !== ")") throw 0; return v; } if (t.t === "-") return -factor(); throw 0; }
+  function term() { let v = factor(); while (peek() && (peek().t === "*" || peek().t === "/")) { const op = take().t, r = factor(); if (op === "/" && !r) throw 0; v = op === "*" ? v * r : v / r; } return v; }
+  function expr() { let v = term(); while (peek() && (peek().t === "+" || peek().t === "-")) { const op = take().t, r = term(); v = op === "+" ? v + r : v - r; } return v; }
+  try { const v = expr(); if (k !== toks.length || !isFinite(v) || v < 0) return { ok: false, reason: "계산식을 끝까지 읽지 못함" }; return { ok: true, value: Math.round(v) }; }
+  catch (e) { return { ok: false, reason: "계산식을 끝까지 읽지 못함" }; }
+}
+function basisHint(l) {
+  const r = calcBasis(l.basis);
+  if (r.empty) return '<span class="bcalc" id="bcalc-' + l.id + '"></span>';
+  if (!r.ok) return '<span class="bcalc muted" id="bcalc-' + l.id + '">계산식으로 읽지 못해 금액은 그대로 둡니다 (예: 80,000원 × 4차시 × 5그룹)</span>';
+  if (r.value === (Number(l.amount) || 0)) return '<span class="bcalc ok" id="bcalc-' + l.id + '">= ' + money(r.value) + ' 자동 계산</span>';
+  return '<span class="bcalc warn" id="bcalc-' + l.id + '">근거로 계산하면 ' + money(r.value) + ' · 금액과 다름 <button class="link-btn" data-action="budget-apply-basis" data-proj="__P__" data-id="' + l.id + '">금액에 반영</button></span>';
+}
 function sameLines(a, b) { return JSON.stringify((a || []).map(l => [l.cat, l.label, Number(l.amount) || 0, l.basis || ""])) === JSON.stringify((b || []).map(l => [l.cat, l.label, Number(l.amount) || 0, l.basis || ""])); }
 function wordHit(label, list) { const toks = String(label).split(/[\s·,()\/]+/).filter(w => w.length >= 2); return list.some(a => toks.some(w => a.includes(w) || w.includes(a.replace(/\s/g, "")))); }
 function budgetChecks(p, lines) {
@@ -427,7 +478,7 @@ function renderBudgetTab(p) {
     html += '<div class="notice-card"><strong>예산안 v1(시스템 초안) 만들기</strong>' + (apps.length ? '' : '아직 이 사업에 연결된 업체 견적이 없습니다. 추천 1순위의 예상 금액으로 초안을 만들 수 있습니다.') + '</div><div class="row-flex">' + apps.map(a => '<button class="btn primary small" data-action="budget-from-app" data-proj="' + p.id + '" data-id="' + a.id + '">' + h(a.vendorName) + ' ' + (agreedQuote(a) ? "합의" : "견적") + ' ' + money(displayAmount(a)[0]) + '으로</button>').join("") + '<button class="btn small" data-action="budget-from-top" data-id="' + p.id + '">추천 1순위 예상액으로</button><button class="btn small" data-action="budget-blank" data-id="' + p.id + '">빈 표로 시작</button></div></section>';
     return html;
   }
-  html += '<div style="overflow:auto"><table class="data-table budget-table"><thead><tr><th>구분</th><th>항목</th><th>산출 근거</th><th style="text-align:right">금액(원)</th><th></th></tr></thead><tbody>' + lines.map(l => { const a = 'data-bline="' + l.id + '" data-proj="' + p.id + '"'; return '<tr><td><select class="control" ' + a + ' data-field="cat">' + optionList(BUDGET_CATS, l.cat) + '</select></td><td><input class="control" ' + a + ' data-field="label" value="' + h(l.label) + '" maxlength="30"></td><td><input class="control" ' + a + ' data-field="basis" value="' + h(l.basis || "") + '" maxlength="60"></td><td><input class="control num" type="number" min="0" step="1000" ' + a + ' data-field="amount" value="' + h(l.amount) + '"></td><td><button class="link-btn" data-action="budget-remove" data-proj="' + p.id + '" data-id="' + l.id + '">삭제</button></td></tr>'; }).join("") + '<tr class="total"><th colspan="3">합계</th><th style="text-align:right">' + money(linesTotal(lines)) + '</th><th></th></tr></tbody></table></div>';
+  html += '<div style="overflow:auto"><table class="data-table budget-table"><thead><tr><th>구분</th><th>항목</th><th>산출 근거</th><th style="text-align:right">금액(원)</th><th></th></tr></thead><tbody>' + lines.map(l => { const a = 'data-bline="' + l.id + '" data-proj="' + p.id + '"'; return '<tr><td><select class="control" ' + a + ' data-field="cat">' + optionList(BUDGET_CATS, l.cat) + '</select></td><td><input class="control" ' + a + ' data-field="label" value="' + h(l.label) + '" maxlength="30"></td><td><input class="control" ' + a + ' data-field="basis" value="' + h(l.basis || "") + '" maxlength="80" placeholder="예: 80,000원 × 4차시 × 5그룹">' + basisHint(l).replace("__P__", p.id) + '</td><td><input class="control num" type="number" min="0" step="1000" ' + a + ' data-field="amount" value="' + h(l.amount) + '"></td><td><button class="link-btn" data-action="budget-remove" data-proj="' + p.id + '" data-id="' + l.id + '">삭제</button></td></tr>'; }).join("") + '<tr class="total"><th colspan="3">합계</th><th style="text-align:right">' + money(linesTotal(lines)) + '</th><th></th></tr></tbody></table></div><p class="small-muted" style="margin:6px 0 0">💡 산출 근거에 ‘80,000원 × 4차시 × 5그룹’처럼 적으면 금액이 자동으로 계산됩니다. (× x * + − ÷ · 200만원·3천원·10% 인식 · 금액은 직접 고칠 수도 있어요)</p>';
   html += '<div class="row-flex" style="margin-top:8px"><select class="control" data-budget-add="' + p.id + '" style="width:auto">' + optionList([["", "+ 행 추가"]].concat(BUDGET_CATS.map(c => [c, "+ " + c + (c === "프로그램 외 비용" ? " (버스 임차·입장료)" : "")])), "") + '</select>' + apps.filter(a => agreedQuote(a)).map(a => '<button class="btn small" data-action="budget-from-app" data-proj="' + p.id + '" data-id="' + a.id + '" data-merge="1">' + h(a.vendorName) + ' 합의 견적 반영</button>').join("") + '</div>';
   html += '<div class="check-list">' + checks.map(c => '<div class="check ' + c.level + '"><b>' + (c.level === "error" ? "⚠ 위반" : c.level === "warn" ? "△ 확인" : "✓ 통과") + '</b> ' + h(c.text) + (c.source ? '<span class="source">근거: “' + h(c.source.text) + '”</span>' : '') + '</div>').join("") + '</div>';
   html += '<div class="app-actions">' + (dirty ? '<button class="btn primary small" data-action="budget-save" data-id="' + p.id + '">변경 사항을 v' + (versions.length + 1) + '(으)로 저장</button>' + (last ? '<button class="btn small" data-action="budget-revert" data-id="' + p.id + '">v' + last.v + '로 되돌리기</button>' : '') : '') + (!dirty && last && !last.confirmed ? '<button class="btn primary small" data-action="budget-confirm" data-id="' + p.id + '" ' + (errors ? 'disabled title="위반 항목을 먼저 고치세요"' : '') + '>v' + last.v + ' 예산 확정</button>' : '') + (last && last.confirmed && !dirty ? '<span class="tag good">v' + last.v + ' 확정 · ' + fmtDT(last.confirmedAt) + '</span>' : '') + (last ? '<button class="btn small" data-action="budget-csv" data-id="' + p.id + '">예산안 CSV(엑셀)</button>' : '') + '</div>';
@@ -538,6 +589,7 @@ Object.assign(ACTIONS, {
   "budget-from-app": t => withProject(t, p => { const a = findApp(t.dataset.id); const q = a && (agreedQuote(a) || latestQuote(a)); if (!q) return; const add = linesFromQuote(q, a); const draft = draftLines(p); const keep = t.dataset.merge ? draft.filter(l => l.cat === "프로그램 외 비용" || (l.cat === "기타" && !/견적/.test(l.basis || ""))) : []; p.budget.draft = add.concat(keep); if (!p.budget.versions.length) { p.budget.versions.push({ v: 1, at: stamp(), by: "시스템 초안", reason: a.vendorName + " " + (agreedQuote(a) ? "합의 견적" : "견적") + " 기준 자동 작성", lines: clone(p.budget.draft), confirmed: false }); projLog(p, "예산안 v1(시스템 초안) 작성"); } saveAndRender(t.dataset.merge ? "합의 견적을 반영했습니다. 확인 후 새 버전으로 저장하세요." : "예산안 v1을 만들었습니다."); }),
   "budget-from-top": t => withProject(t, p => { const list = rankPrograms(projectQuery(p)); const r = list.find(x => x.allFit) || list[0]; if (!r) return showToast("추천할 프로그램이 없습니다."); p.budget.draft = linesFromPlan(r); p.budget.versions.push({ v: 1, at: stamp(), by: "시스템 초안", reason: "추천 1순위(" + r.program.title + ") 예상 금액 기준", lines: clone(p.budget.draft), confirmed: false }); projLog(p, "예산안 v1(시스템 초안) 작성: 추천 1순위 " + r.program.title); saveAndRender("추천 1순위 예상 금액으로 v1을 만들었습니다."); }),
   "budget-blank": t => withProject(t, p => { p.budget.draft = [{ id: uid("b"), cat: "강사비", label: "강사비", amount: 0, basis: "" }]; saveAndRender(); }),
+  "budget-apply-basis": t => withProject(t, p => { const l = draftLines(p).find(x => x.id === t.dataset.id); const r = l && calcBasis(l.basis); if (r && r.ok) { l.amount = r.value; saveAndRender("산출 근거대로 " + money(r.value) + "을 반영했습니다."); } }),
   "budget-remove": t => withProject(t, p => { p.budget.draft = draftLines(p).filter(l => l.id !== t.dataset.id); saveAndRender(); }),
   "budget-revert": t => withProject(t, p => { p.budget.draft = clone(latestVersion(p).lines); saveAndRender("마지막 저장 버전으로 되돌렸습니다."); }),
   "budget-save": t => withProject(t, p => { const n = p.budget.versions.length + 1; const save = reason => { p.budget.versions.push({ v: n, at: stamp(), by: n === 1 ? teacherName() + "(직접 작성)" : teacherName(), reason: reason || (n === 1 ? "직접 작성" : ""), lines: clone(draftLines(p)), confirmed: false }); projLog(p, "예산안 v" + n + " 저장" + (reason ? ": " + reason : "")); saveAndRender("v" + n + "(으)로 저장했습니다."); }; if (n === 1) save(""); else askReason({ title: "v" + n + " 저장 — 변경 사유", desc: "왜 바꿨는지 남기면 담당자가 바뀌어도 결정 과정을 다시 볼 수 있습니다(S4).", label: "변경 사유", button: "저장", required: true, placeholder: "예: 재료비 줄이고 체험처 입장료 추가", onSubmit: save }); }),
@@ -586,6 +638,7 @@ document.addEventListener("change", e => {
   if (t.dataset.bline) {
     const p = findProject(t.dataset.proj), l = p && draftLines(p).find(x => x.id === t.dataset.bline); if (!l) return;
     l[t.dataset.field] = t.dataset.field === "amount" ? Math.max(0, Number(t.value) || 0) : t.value;
+    if (t.dataset.field === "basis") { const r = calcBasis(t.value); if (r.ok) l.amount = r.value; } // 산출 근거 → 금액 자동 계산
     p.updatedAt = stamp(); saveStore(); render(); return;
   }
   if (t.dataset.budgetAdd) { const p = findProject(t.dataset.budgetAdd); if (!p || !t.value) return; draftLines(p).push({ id: uid("b"), cat: t.value, label: t.value === "프로그램 외 비용" ? "차량 임차료(버스)" : t.value === "재료비·렌털비" ? "재료비" : t.value, amount: 0, basis: "" }); saveStore(); render(); return; }
@@ -596,4 +649,14 @@ document.addEventListener("change", e => {
   if (t.dataset.schedItem) { const p = findProject(t.dataset.proj); if (t.checked) delete p.schedule.off[t.dataset.schedItem]; else p.schedule.off[t.dataset.schedItem] = true; p.updatedAt = stamp(); saveStore(); render(); return; }
   if (t.dataset.noteApp) { const p = findProject(t.dataset.proj); p.notes = p.notes || {}; p.notes[t.dataset.noteApp] = t.value.trim(); p.updatedAt = stamp(); saveStore(); return; }
   if (t.dataset.linkApp) { const p = findProject(t.dataset.linkApp), a = findApp(t.value); if (!p || !a) return; a.projectId = p.id; projLog(p, "기존 신청 연결: " + a.vendorName + " · " + a.programTitle); saveAndRender("신청을 이 사업에 연결했습니다."); return; }
+});
+
+/* 산출 근거를 입력하는 동안 계산 결과 미리 보기 */
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (!t.dataset || !t.dataset.bline || t.dataset.field !== "basis") return;
+  const el = document.getElementById("bcalc-" + t.dataset.bline); if (!el) return;
+  const r = calcBasis(t.value);
+  el.className = "bcalc " + (r.ok ? "ok" : r.empty ? "" : "muted");
+  el.textContent = r.ok ? "= " + money(r.value) + " (입력을 마치면 금액에 반영)" : r.empty ? "" : "계산식 확인 중… 예: 80,000원 × 4차시 × 5그룹";
 });
