@@ -52,12 +52,23 @@ function hero(eyebrow, title, desc, actions) { return '<div class="hero"><div><d
    처음 화면
    ============================================================ */
 function renderLanding() {
-  let html = hero("에듀잇(Edu-it) · 예산잇다 시제품 v3", "학교와 교육업체를<br>추천·견적부터 시간표·서류까지 잇습니다.", "학교·업체·관리자 화면이 나뉘어 있고, 각자 비밀번호로 접속합니다. 로그인은 <b>탭(창)마다 따로</b> 유지되므로 한 노트북에서 한 창은 학교, 다른 창은 업체로 동시에 시연할 수 있습니다.", IN_PANE ? "" : '<a class="btn primary" href="split.html">⇆ 분할 화면으로 시연하기</a>');
-  html += '<div class="landing-grid">';
-  html += '<article class="portal-card" style="--c:var(--green)"><div class="eyebrow" style="color:var(--green)">학교</div><h2>프로그램 찾기 · 견적 협의</h2><ul><li>학년 전체 인원·학급 수로 공개 배점 추천</li><li>견적 확인 → 수정 요청 반복 · 메시지</li><li>합의 후 시간표 조정 · 서류 체크리스트</li></ul><a class="btn primary" style="background:var(--green);border-color:var(--green)" href="#/school">학교로 접속</a></article>';
-  html += '<article class="portal-card" style="--c:var(--blue)"><div class="eyebrow" style="color:var(--blue)">업체</div><h2>프로그램 등록 · 견적 제안</h2><ul><li>프로그램 등록 → 관리자 승인 → 학교에 노출</li><li>견적(유효기간 포함) 제안 · 신청 거절(사유)</li><li>시간표 확인 · 강사 서류</li></ul><a class="btn blue" href="#/vendor">업체로 접속</a></article>';
-  html += '<article class="portal-card" style="--c:var(--purple)"><div class="eyebrow" style="color:var(--purple)">관리자(운영팀)</div><h2>승인 · 신청 관리 · 정산</h2><ul><li>업체·프로그램 승인/반려(사유 기록)</li><li>미응답·취소 분쟁 중재, 운영 안내</li><li>계약 수수료 5% 청구·납부 확인</li></ul><a class="btn purple" href="#/admin">관리자로 접속</a></article>';
-  html += '</div><div class="flow-row">' + [["1 추천·신청", "학교가 조건 입력 → 공개 배점 추천 → 신청"], ["2 견적", "업체가 강사비·재료비 구분 견적(유효기간)"], ["3 협의", "수정 요청 ↔ 재견적 반복 · 메시지"], ["4 합의", "학교가 견적 수락 → 연락처 공개"], ["5 시간표·서류", "날짜·교시 맞추고 서류 체크"], ["6 확정·수업", "계약·수업 확정 → 완료·후기"]].map(s => '<div><b>' + s[0] + '</b>' + s[1] + '</div>').join("") + '</div>';
+  let html = '<section class="hero home-hero"><div class="home-hero-text"><div class="eyebrow">학교 목적사업 예산 · 업체 선정 도우미</div>' +
+    '<h1>공문 지침부터 업체 계약까지,<br>예산잇다에서 한 번에.</h1>' +
+    '<p>지침을 올리면 예산안을 만들고, 조건에 맞는 교육 프로그램을 찾아 견적을 받을 수 있어요.</p>' +
+    '<div class="hero-actions"><button type="button" class="btn primary big" data-action="start-task" data-tab="home">새 사업 시작하기</button>' +
+    '<button type="button" class="btn big" data-action="start-task" data-tab="find">교육 프로그램 찾기</button></div>' +
+    '<p class="hero-note">학교 계정으로 접속한 뒤 이어서 진행합니다.</p></div>' +
+    '<img class="hero-symbol" src="assets/img/symbol.png" alt="" aria-hidden="true"></section>';
+  html += '<h2 class="section-title">무엇을 하시겠어요?</h2><div class="task-grid">' + [
+    ["school", "home", "📄", "새 사업 시작하기", "공문·지침 파일을 올리면 예산 제한과 마감일을 정리하고 예산안을 만들어요.", "학교"],
+    ["school", "find", "🔎", "교육 프로그램 찾기", "학년·인원·예산을 넣으면 맞는 프로그램을 공개 점수로 추천해요.", "학교"],
+    ["school", "mine", "💬", "견적 확인·협의하기", "업체가 보낸 견적을 수락하거나 수정 요청하고, 시간표·서류를 맞춰요.", "학교"],
+    ["vendor", "", "✉️", "받은 신청에 견적 보내기", "학교 신청을 확인하고 강사비·재료비를 나눠 견적을 보내요.", "업체"]
+  ].map(t => (t[0] === "school" ? '<button type="button" class="task-card" data-action="start-task" data-tab="' + t[1] + '">' : '<a class="task-card" href="#/vendor">') +
+    '<span class="task-icon" aria-hidden="true">' + t[2] + '</span><span class="task-body"><span class="task-who">' + t[5] + '</span><b>' + t[3] + '</b><span>' + t[4] + '</span></span><span class="task-go" aria-hidden="true">›</span>' + (t[0] === "school" ? '</button>' : '</a>')).join("") + '</div>';
+  html += '<div class="sub-links"><a href="#/vendor">업체로 접속</a><a href="#/admin">관리자(운영팀) 접속</a>' + (IN_PANE ? '' : '<a href="split.html">학교·업체 화면 나란히 보기(시연용)</a>') + '</div>';
+  html += '<details class="flow-details"><summary>처음이신가요? 진행 순서 6단계 보기</summary><ol class="flow-row">' + [["추천·신청", "학교가 조건 입력 → 공개 배점 추천 → 신청"], ["견적", "업체가 강사비·재료비 구분 견적(유효기간)"], ["협의", "수정 요청 ↔ 재견적 반복 · 메시지"], ["합의", "학교가 견적 수락 → 시간표·서류 시작"], ["시간표·서류", "날짜·교시 맞추고 서류 체크"], ["확정·수업", "계약·수업 확정 → 연락처 공개 → 완료·후기"]].map((s, i) => '<li><b>' + (i + 1) + '. ' + s[0] + '</b>' + s[1] + '</li>').join("") + '</ol>' +
+    '<p class="small-muted">학교·업체·관리자 화면이 나뉘어 있고 각자 비밀번호로 접속합니다. 로그인은 탭(창)마다 따로 유지되어 한 노트북에서 학교와 업체를 동시에 시연할 수 있습니다.</p></details>';
   return html;
 }
 
@@ -65,10 +76,10 @@ function renderLanding() {
    로그인(비밀번호 접속)
    ============================================================ */
 function loginInfoPanel(role) {
-  return '<section class="panel"><h2>시연 접속 안내</h2><p class="panel-intro">모든 학교·업체는 가상 예시입니다.</p>' +
-    '<table class="data-table"><tbody><tr><th>학교</th><td>학교 이름 선택 + 비밀번호 <span class="kbd">' + DEMO_PW.school + '</span></td></tr><tr><th>업체</th><td>업체 선택 + 비밀번호 <span class="kbd">' + DEMO_PW.vendor + '</span></td></tr><tr><th>관리자</th><td>비밀번호 <span class="kbd">' + DEMO_PW.admin + '</span></td></tr></tbody></table>' +
-    '<div class="notice-card"><strong>한 노트북에서 두 계정 동시 접속</strong>' + (IN_PANE ? "이 칸은 분할 화면의 한쪽입니다. 다른 칸에서는 다른 계정으로 접속하세요." : '<a href="split.html">분할 화면</a>을 열거나, 창을 두 개 띄워 한쪽은 학교, 다른 쪽은 업체로 접속하세요. 로그인은 창마다 따로 유지되고 데이터는 실시간으로 공유됩니다.') + '</div>' +
-    '<p class="small-muted">보안 안내: 이 시제품의 비밀번호 접속은 시연용입니다. 실제 서비스는 서버 인증과 행 단위 권한(RLS)이 필요합니다(정책서 “데이터 보안과 접근 통제”). 실제 개인정보는 입력하지 마세요.</p></section>';
+  return '<section class="panel"><h2>시연용 비밀번호</h2><p class="panel-intro">모든 학교·업체는 가상 예시입니다.</p>' +
+    '<table class="data-table"><tbody><tr><th>학교</th><td>학교 이름 선택 + <span class="kbd">' + DEMO_PW.school + '</span></td></tr><tr><th>업체</th><td>업체 선택 + <span class="kbd">' + DEMO_PW.vendor + '</span></td></tr><tr><th>관리자</th><td><span class="kbd">' + DEMO_PW.admin + '</span></td></tr></tbody></table>' +
+    '<details><summary>두 계정을 동시에 쓰려면</summary><p>' + (IN_PANE ? "이 칸은 분할 화면의 한쪽입니다. 다른 칸에서는 다른 계정으로 접속하세요." : '<a href="split.html">분할 화면</a>을 열거나, 창을 두 개 띄워 한쪽은 학교, 다른 쪽은 업체로 접속하세요. 로그인은 창마다 따로 유지되고 데이터는 실시간으로 공유됩니다.') + '</p></details>' +
+    '<details><summary>보안 안내</summary><p>이 시제품의 비밀번호 접속은 시연용입니다. 실제 서비스는 서버 인증과 행 단위 권한(RLS)이 필요합니다(정책서 “데이터 보안과 접근 통제”). 실제 개인정보는 입력하지 마세요.</p></details></section>';
 }
 function renderLogin(role) {
   const lock = loginLock(role);
@@ -114,7 +125,7 @@ function renderLogin(role) {
   }
   left += '</section>';
   const name = { school: "학교", vendor: "업체", admin: "관리자" }[role];
-  return hero(name + " 페이지", name === "관리자" ? "운영 관리자 페이지" : name + " 전용 페이지", "", "") + '<div class="auth-wrap">' + left + loginInfoPanel(role) + '</div>';
+  return hero(name + " 화면", name === "관리자" ? "관리자(운영팀) 접속" : name + " 계정으로 접속", role === "school" ? "접속하면 내 사업·프로그램 찾기·견적 협의를 이어서 할 수 있어요." : role === "vendor" ? "접속하면 학교가 보낸 신청을 확인하고 견적을 보낼 수 있어요." : "", "") + '<div class="auth-wrap">' + left + loginInfoPanel(role) + '</div>';
 }
 function vendorFields(v) {
   return '<div class="form-grid"><div class="field"><label>업체명</label><input name="name" maxlength="40" value="' + h(v.name || "") + '" ' + (v.id ? "disabled" : "") + ' required></div><div class="field"><label>사업자등록번호</label><input name="bizNo" maxlength="12" placeholder="000-00-00000" value="' + h(v.bizNo || "") + '" ' + (v.id ? "disabled" : "") + ' required></div><div class="field"><label>대표자명</label><input name="ceo" maxlength="20" value="' + h(v.ceo || "") + '" required></div><div class="field"><label>담당자명</label><input name="manager" maxlength="20" value="' + h(v.manager || "") + '" required></div><div class="field"><label>업체 대표번호</label><input name="phone" maxlength="20" value="' + h(v.phone || "") + '" placeholder="가상 번호"></div><div class="field"><label>교육 경력(년)</label><input name="years" type="number" min="0" max="60" value="' + h(v.years == null ? "" : v.years) + '"></div><div class="field full"><label>운영 지역</label>' + checkGroup("regions", REGIONS, v.regions || []) + '</div><div class="field full"><label>업체 소개</label><textarea name="summary" maxlength="200">' + h(v.summary || "") + '</textarea></div></div>';
@@ -126,10 +137,10 @@ function vendorFields(v) {
 function renderSchool() {
   const me = currentAccount("school"); if (!me) return renderLogin("school");
   const myApps = db.applications.filter(a => a.schoolId === me.id);
-  let html = hero("학교 페이지 · " + h(me.name) + " · " + h(teacherName()) + " 선생님", "필요한 프로그램을 찾고<br>견적·시간표·서류까지 한 곳에서.", "", "");
+  let html = hero("학교 페이지 · " + h(me.name) + " · " + h(teacherName()) + " 선생님", "오늘 할 일", "", "");
   const unread = myApps.reduce((n, a) => n + unreadCount(a, "school"), 0);
   html += renderStats([["견적 확인 필요", myApps.filter(a => a.status === "견적").length, "수락 또는 수정 요청"], ["시간표·서류", myApps.filter(a => a.status === "합의").length, "합의 후 준비 중"], ["확정·수업", myApps.filter(a => ["확정","진행"].includes(a.status)).length, "수업 예정·진행"], ["새 메시지", unread, "업체·운영팀 메시지"]]);
-  html += renderTabs([["home", "내 사업·마감", myProjects(me.id).length || ""], ["find", "프로그램 찾기·신청"], ["mine", "신청 현황·협의", myApps.length], ["profile", "학교 정보"]], ui.schoolTab, "school-tab");
+  html += renderTabs([["home", "내 사업·마감일", myProjects(me.id).length || ""], ["find", "프로그램 찾기·신청"], ["mine", "견적 확인·협의", myApps.length], ["profile", "학교 정보"]], ui.schoolTab, "school-tab");
   if (ui.schoolTab === "home") return html + renderProjectHome(me);
   if (ui.schoolTab === "mine") {
     const app = ui.openApp.school && findApp(ui.openApp.school);
@@ -187,7 +198,7 @@ function renderProgramCard(r) {
   if (!r.budgetFit) tags.push('<span class="tag warn">예산 초과</span>');
   if (r.tied) tags.push('<span class="tag blue">동점 · 예상 금액 낮은 순</span>');
   tags.push('<span class="tag">' + h(p.topic) + '</span>');
-  return '<article class="program-card ' + (sel ? "selected" : "") + '"><div class="score-ring" style="--score:' + r.score + '" aria-label="추천 점수 ' + r.score + '점"><span>' + r.score + '</span></div><div class="program-main"><h3 class="program-title">' + h(p.title) + '</h3><div class="program-vendor">' + h(v.name) + ' · 운영 ' + h(p.regions.join(", ")) + ' · ' + h(p.days.join("·")) + '요일</div><p class="program-desc">' + h(p.summary) + '</p><div class="tags">' + tags.join("") + '</div><div class="score-breakdown"><span>지역 <b>' + r.parts.region + '/20</b></span><span>주제 <b>' + r.parts.topic + '/25</b></span><span>학년 <b>' + r.parts.grade + '/15</b></span><span>인원 <b>' + r.parts.capacity + '/15</b></span><span>예산 <b>' + r.parts.budget + '/20</b></span><span>요일 <b>' + r.parts.schedule + '/5</b></span></div><details><summary>인원·비용 계산 보기</summary><ul><li>대상 ' + formatGrade(p.gradeMin) + '~' + formatGrade(p.gradeMax) + ' · 회당 최대 ' + p.capacity + '명 · 기본 ' + p.sessions + '차시</li><li>운영: ' + (e.mode === "class" ? "학급별 · 학급당 " + e.perClass + "명" : "합반 · " + e.students + "명") + ' → ' + e.groups + '개 그룹 × ' + e.sessions + '차시 = 총 ' + (e.groups * e.sessions) + '회 수업</li><li>강사비: ' + money(p.instructorFee) + ' × ' + e.sessions + '차시 × ' + e.groups + '그룹 = <b>' + money(e.instructor) + '</b></li><li>' + (p.materialType === "없음" ? "재료비·렌털비 없음" : h(p.materialType) + ': ' + money(p.materialFee) + ' × ' + e.materialQty + (p.materialUnit === "인당" ? "명" : p.materialUnit === "그룹당" ? "그룹" : "식") + ' = <b>' + money(e.material) + '</b>') + '</li></ul></details></div><div class="card-side"><div class="price">' + money(e.total) + '<small>강사비 ' + money(e.instructor) + (e.material ? ' + ' + h(p.materialType) + ' ' + money(e.material) : '') + '</small></div><button class="btn small" type="button" data-action="compare" data-id="' + h(p.id) + '">' + (sel ? "비교에서 빼기" : "비교 담기") + '</button><button class="btn primary small" type="button" data-action="apply" data-id="' + h(p.id) + '">신청하기</button></div></article>';
+  return '<article class="program-card ' + (sel ? "selected" : "") + '"><div class="score-ring" style="--score:' + r.score + '" aria-label="추천 점수 ' + r.score + '점"><span>' + r.score + '</span></div><div class="program-main"><h3 class="program-title">' + h(p.title) + '</h3><div class="program-vendor">' + h(v.name) + ' ' + vendorBadge(v.id) + ' · 운영 ' + h(p.regions.join(", ")) + ' · ' + h(p.days.join("·")) + '요일</div><p class="program-desc">' + h(p.summary) + '</p><div class="tags">' + tags.join("") + '</div><div class="score-breakdown"><span>지역 <b>' + r.parts.region + '/20</b></span><span>주제 <b>' + r.parts.topic + '/25</b></span><span>학년 <b>' + r.parts.grade + '/15</b></span><span>인원 <b>' + r.parts.capacity + '/15</b></span><span>예산 <b>' + r.parts.budget + '/20</b></span><span>요일 <b>' + r.parts.schedule + '/5</b></span></div><details><summary>인원·비용 계산 보기</summary><ul><li>대상 ' + formatGrade(p.gradeMin) + '~' + formatGrade(p.gradeMax) + ' · 회당 최대 ' + p.capacity + '명 · 기본 ' + p.sessions + '차시</li><li>운영: ' + (e.mode === "class" ? "학급별 · 학급당 " + e.perClass + "명" : "합반 · " + e.students + "명") + ' → ' + e.groups + '개 그룹 × ' + e.sessions + '차시 = 총 ' + (e.groups * e.sessions) + '회 수업</li><li>강사비: ' + money(p.instructorFee) + ' × ' + e.sessions + '차시 × ' + e.groups + '그룹 = <b>' + money(e.instructor) + '</b></li><li>' + (p.materialType === "없음" ? "재료비·렌털비 없음" : h(p.materialType) + ': ' + money(p.materialFee) + ' × ' + e.materialQty + (p.materialUnit === "인당" ? "명" : p.materialUnit === "그룹당" ? "그룹" : "식") + ' = <b>' + money(e.material) + '</b>') + '</li></ul></details></div><div class="card-side"><div class="price">' + money(e.total) + '<small>강사비 ' + money(e.instructor) + (e.material ? ' + ' + h(p.materialType) + ' ' + money(e.material) : '') + '</small></div><button class="btn small" type="button" data-action="compare" data-id="' + h(p.id) + '">' + (sel ? "비교에서 빼기" : "비교 담기") + '</button><button class="btn primary small" type="button" data-action="apply" data-id="' + h(p.id) + '">신청하기</button></div></article>';
 }
 function renderCompare() {
   const sel = rankedResults.filter(r => compareIds.includes(r.program.id)); if (!sel.length) return "";
@@ -206,10 +217,10 @@ function renderVendor() {
   const me = currentAccount("vendor"); if (!me) return renderLogin("vendor");
   const apps = db.applications.filter(a => a.vendorId === me.id);
   const progs = db.programs.filter(p => p.vendorId === me.id);
-  let html = hero("업체 페이지 · " + h(me.name), "학교 요청에 견적을 보내고<br>시간표·서류까지 마무리하세요.", "", '<button class="btn primary" data-action="new-program">+ 프로그램 등록</button>');
+  let html = hero("업체 페이지 · " + h(me.name), "오늘 할 일", "", '<button class="btn primary" data-action="new-program">+ 프로그램 등록하기</button>');
   if (me.status !== "승인") html += '<div class="vendor-banner"><b>업체 심사 상태: ' + h(me.status) + '</b> · ' + (me.status === "반려" ? "반려 사유: " + h(me.statusReason || "-") + " · 업체 정보를 고쳐 저장하면 재심사를 요청합니다." : "관리자 승인 전에는 프로그램이 학교 추천에 나오지 않습니다. 프로그램은 미리 등록해 둘 수 있습니다.") + '</div>';
   html += renderStats([["새 신청", apps.filter(a => a.status === "신청" || a.status === "조율").length, "견적 작성 필요"], ["진행 중", apps.filter(a => ["견적","합의","확정","진행"].includes(a.status)).length, "협의·준비·수업"], ["노출 프로그램", progs.filter(p => p.status === "승인" && !p.hidden).length + " / " + progs.length, "심사 중 " + progs.filter(p => p.status === "대기").length + "개"], ["새 메시지", apps.reduce((n, a) => n + unreadCount(a, "vendor"), 0), "학교·운영팀 메시지"]]);
-  html += renderTabs([["inbox", "받은 신청·협의", apps.length], ["programs", "내 프로그램", progs.length], ["report", "지역 수요 리포트" + (me.subscribed ? "" : " (구독)")], ["profile", "업체 정보"]], ui.vendorTab, "vendor-tab");
+  html += renderTabs([["inbox", "받은 신청·견적 보내기", apps.length], ["programs", "내 프로그램", progs.length], ["report", "지역 수요 리포트" + (me.subscribed || vendorRecord(me.id).certified ? "" : " (구독·인증)")], ["profile", "업체 정보"]], ui.vendorTab, "vendor-tab");
   if (ui.vendorTab === "report") return html + renderDemandReport(me);
   if (ui.vendorTab === "inbox") {
     const app = ui.openApp.vendor && findApp(ui.openApp.vendor);
@@ -217,7 +228,13 @@ function renderVendor() {
     return html + renderAppList(apps, "vendor");
   }
   if (ui.vendorTab === "programs") return html + renderVendorPrograms(me, progs);
-  return html + '<section class="panel"><h2>업체 정보</h2><p class="panel-intro">업체명·사업자등록번호 변경은 관리자 재승인이 필요합니다(정책서). 상태: ' + h(me.status) + ' · 가입 ' + fmtD(me.createdAt) + '</p><form id="vendorProfileForm">' + vendorFields(me) + '<div class="form-grid" style="margin-top:11px"><div class="field"><label>새 비밀번호(변경 시)</label><input name="pw" type="password" minlength="4" autocomplete="new-password"></div><div class="field"><label>새 비밀번호 확인</label><input name="pw2" type="password" autocomplete="new-password"></div></div><div class="form-submit"><button class="btn primary" type="submit">' + (me.status === "반려" ? "수정 후 재심사 요청" : "저장") + '</button></div></form></section>';
+  return html + vendorRecordPanel(me) + '<section class="panel" style="margin-top:14px"><h2>업체 정보</h2><p class="panel-intro">업체명·사업자등록번호 변경은 관리자 재승인이 필요합니다(정책서). 상태: ' + h(me.status) + ' · 가입 ' + fmtD(me.createdAt) + '</p><form id="vendorProfileForm">' + vendorFields(me) + '<div class="form-grid" style="margin-top:11px"><div class="field"><label>새 비밀번호(변경 시)</label><input name="pw" type="password" minlength="4" autocomplete="new-password"></div><div class="field"><label>새 비밀번호 확인</label><input name="pw2" type="password" autocomplete="new-password"></div></div><div class="form-submit"><button class="btn primary" type="submit">' + (me.status === "반려" ? "수정 후 재심사 요청" : "저장") + '</button></div></form></section>';
+}
+function vendorRecordPanel(me) {
+  const r = vendorRecord(me.id), left = Math.max(0, CERTIFIED_MIN - r.done);
+  return '<section class="panel"><h2>예산잇다 실적과 수수료</h2><div class="app-details four"><div class="app-detail"><span>예산잇다 계약</span><b>' + r.contracted + '건</b></div><div class="app-detail"><span>수업 완료</span><b>' + r.done + '건</b></div><div class="app-detail"><span>후기</span><b>' + (r.reviews ? '★' + r.avg + ' (' + r.reviews + '건)' : '아직 없음') + '</b></div><div class="app-detail"><span>인증 업체</span><b>' + (r.certified ? '✔ 인증됨' : '수업 완료 ' + left + '건 더') + '</b></div></div>' +
+    '<p class="panel-intro" style="margin:10px 0 6px">실적·후기·인증 배지는 <b>예산잇다에서 맺은 계약만</b> 반영됩니다. 학교 추천 목록에 업체 이름과 함께 표시됩니다.</p>' +
+    '<table class="data-table"><thead><tr><th>계약 수수료</th><th class="num">요율</th></tr></thead><tbody><tr><td>학교와 첫 계약</td><td class="num">' + pct(FEE_RATES.first) + '</td></tr><tr><td>같은 학교와 재계약</td><td class="num">' + pct(FEE_RATES.repeat) + '</td></tr></tbody></table></section>';
 }
 function renderVendorPrograms(me, progs) {
   const tone = { "승인": "good", "대기": "warn", "반려": "bad" };
@@ -260,6 +277,7 @@ function renderAppDetail(app, viewer) {
     if (v.expired || (v.days != null && v.days <= 1)) html += '<div class="cancel-banner"><b>⏰ 견적·일정 ' + h(v.label) + '</b> · ' + (v.expired ? (viewer === "vendor" ? "학교가 수락할 수 없습니다. 일정을 다시 확인해 재견적을 보내 주세요." : "업체가 일정을 보장하지 않습니다. 수정 요청으로 재견적을 받으세요.") : "기간 안에 수락하지 않으면 업체가 일정을 다른 학교에 배정할 수 있습니다.") + '</div>';
   }
   html += contactBox(app, viewer);
+  if (viewer === "school" && !["거절","취소","만료"].includes(app.status)) html += platformDocsCard(app);
   if (viewer === "school" && app.projectId && findProject(app.projectId)) html += '<p class="small-muted" style="margin:8px 0 0">📁 연결된 사업: <button class="link-btn" data-action="open-project" data-id="' + h(app.projectId) + '" data-tab="record">' + h(findProject(app.projectId).title) + '</button></p>';
   if (viewer === "admin") html += adminAppPanel(app);
   if (app.status === "합의") html += '<div class="notice-card"><strong>계약·수업 확정까지 남은 일</strong><ul class="todo"><li class="' + (r.slotsTotal && r.scheduleOk === r.slotsTotal ? "done" : "") + '">시간표 양측 확인 ' + r.scheduleOk + '/' + r.slotsTotal + '</li><li class="' + (r.hasInstructor ? "done" : "") + '">업체 강사 등록</li><li class="' + (r.docsTotal && r.docsOk === r.docsTotal ? "done" : "") + '">서류 확인 ' + r.docsOk + '/' + r.docsTotal + '</li></ul></div>';
@@ -276,12 +294,22 @@ function renderAppDetail(app, viewer) {
   return html;
 }
 function contactBox(app, viewer) {
-  const open = !PRE_AGREE.includes(app.status) && !["거절","취소","만료"].includes(app.status);
-  if (!open) return viewer === "admin" ? "" : '<p class="small-muted" style="margin:10px 0 0">🔒 상대 연락처는 견적 합의 후에 공개됩니다(정책서: 계약이 확정된 상대에게만 공개).</p>';
+  if (!contactOpen(app)) return viewer === "admin" ? "" : ["거절","취소","만료"].includes(app.status) ? "" : '<div class="lock-note">🔒 <b>연락처는 계약·수업 확정 뒤에 공개됩니다.</b> 그전까지는 아래 메시지로 대화해 주세요. 메시지에 쓴 전화번호·이메일·메신저 아이디는 자동으로 가려집니다.</div>';
   const v = vendorById(app.vendorId), s = schoolById(app.schoolId);
   const vendorLine = '<div><span class="small-muted">업체 담당</span><br><b>' + h(v.manager || "-") + '</b> · ' + h(v.phone || "-") + '</div>';
   const schoolLine = '<div><span class="small-muted">학교 담당</span><br><b>' + h(app.teacherName || s.contactName || "-") + ' 선생님</b> · ' + h(s.contactPhone || "-") + '</div>';
-  return '<div class="contact-box">' + (viewer === "school" ? vendorLine : viewer === "vendor" ? schoolLine : schoolLine + vendorLine) + '<span class="small-muted">합의 후 공개된 연락처(가상)</span></div>';
+  return '<div class="contact-box">' + (viewer === "school" ? vendorLine : viewer === "vendor" ? schoolLine : schoolLine + vendorLine) + '<span class="small-muted">계약 확정 후 공개된 연락처(가상)</span></div>';
+}
+/* 예산잇다로 계약하면 자동으로 준비되는 행정 서류 */
+function platformDocsCard(app) {
+  const agreed = !PRE_AGREE.includes(app.status);
+  const items = [["📄", "선정 사유서", "공개 배점·후보 비교·선정 사유를 담은 초안"], ["📊", "견적 비교", "추천 후보와 합의 견적 금액 비교"], ["💬", "협의 기록", "견적·수정 요청·합의 과정을 날짜순으로"], ["✅", "서류 체크리스트", "강사 서류·시간표 확인 현황"]];
+  return '<div class="platform-docs"><div class="pd-head"><b>예산잇다에서 계약하면 자동으로 준비돼요</b><span class="tag ' + (agreed ? "good" : "gray") + '">' + (agreed ? "지금 받을 수 있음" : "견적 합의 후 생성") + '</span></div><ul>' + items.map(i => '<li><span aria-hidden="true">' + i[0] + '</span><span><b>' + i[1] + '</b> ' + i[2] + '</span></li>').join("") + '</ul><p class="small-muted">따로 계약하면 이 서류를 직접 작성해야 합니다.</p></div>';
+}
+function vendorBadge(vendorId) {
+  const r = vendorRecord(vendorId);
+  if (!r.contracted && !r.reviews) return '<span class="vbadge new">예산잇다 신규</span>';
+  return (r.certified ? '<span class="vbadge cert">✔ 인증 업체</span>' : '') + '<span class="vbadge">예산잇다 계약 ' + r.contracted + '건' + (r.reviews ? ' · 후기 ★' + r.avg + ' (' + r.reviews + ')' : '') + '</span>';
 }
 function lockedPanel(what) { return '<section class="panel"><div class="empty">' + what + '는 견적이 합의된 뒤에 열립니다.<br>학교가 업체 견적을 수락하면 시간표 조정과 서류 교환이 시작됩니다.</div></section>'; }
 function detailActions(app, viewer, r) {
@@ -322,7 +350,7 @@ function adminAppPanel(app) {
   }
   b += '<button class="btn small" data-action="admin-note" data-id="' + id + '">내부 메모</button>';
   const flags = adminFlags(app);
-  return '<div class="admin-box"><div class="row-flex" style="justify-content:space-between"><b>운영팀 관리</b><span class="row-flex">' + flags.map(x => '<span class="tag ' + x.tone + '">' + h(x.label) + '</span>').join("") + (CONTRACTED.includes(app.status) ? '<span class="tag">수수료 5% ' + money(feeAmount(app)) + ' · ' + h((app.fee && app.fee.status) || "청구 전") + '</span>' : '') + '</span></div>' + (app.adminNote ? '<p class="small-muted" style="margin:6px 0 0">📝 내부 메모(학교·업체에 안 보임): ' + h(app.adminNote) + '</p>' : '') + '<div class="app-actions">' + (closed && !CONTRACTED.includes(app.status) ? '<button class="btn small purple" data-action="admin-note" data-id="' + id + '">내부 메모</button>' : b) + '</div><p class="small-muted" style="margin:6px 0 0">관리자는 견적·일정을 대신 제안하거나 학교 계약을 대신하지 않습니다. 모든 처리는 사유와 함께 진행 이력·운영 기록에 남습니다.</p></div>';
+  return '<div class="admin-box"><div class="row-flex" style="justify-content:space-between"><b>운영팀 관리</b><span class="row-flex">' + flags.map(x => '<span class="tag ' + x.tone + '">' + h(x.label) + '</span>').join("") + (CONTRACTED.includes(app.status) ? '<span class="tag">수수료 ' + h(feeRateLabel(app)) + ' ' + money(feeAmount(app)) + ' · ' + h((app.fee && app.fee.status) || "청구 전") + '</span>' : '') + '</span></div>' + (app.adminNote ? '<p class="small-muted" style="margin:6px 0 0">📝 내부 메모(학교·업체에 안 보임): ' + h(app.adminNote) + '</p>' : '') + '<div class="app-actions">' + (closed && !CONTRACTED.includes(app.status) ? '<button class="btn small purple" data-action="admin-note" data-id="' + id + '">내부 메모</button>' : b) + '</div><p class="small-muted" style="margin:6px 0 0">관리자는 견적·일정을 대신 제안하거나 학교 계약을 대신하지 않습니다. 모든 처리는 사유와 함께 진행 이력·운영 기록에 남습니다.</p></div>';
 }
 function quoteTable(q) {
   const t = quoteTotals(q);
@@ -348,7 +376,7 @@ function renderThread(app, viewer) {
     return '<div class="bubble ' + side + '"><div class="who">' + h(who) + '</div>' + h(t.text) + '</div>';
   }).join("");
   html += '</div>';
-  if (viewer !== "admin" && !CLOSED.includes(app.status)) html += '<div class="composer"><textarea id="msgText" maxlength="1000" placeholder="메시지를 입력하세요 (Ctrl+Enter 전송). 학생 개인정보·주민번호·계좌번호는 쓰지 마세요."></textarea><button class="btn primary" data-action="send-msg" data-id="' + app.id + '">보내기</button></div>';
+  if (viewer !== "admin" && !CLOSED.includes(app.status)) html += '<div class="composer"><textarea id="msgText" maxlength="1000" placeholder="메시지를 입력하세요 (Ctrl+Enter 전송). 학생 개인정보·주민번호·계좌번호는 쓰지 마세요.' + (contactOpen(app) ? '' : ' 계약 확정 전에는 연락처가 자동으로 가려집니다.') + '"></textarea><button class="btn primary" data-action="send-msg" data-id="' + app.id + '">보내기</button></div>';
   else if (viewer === "admin") html += '<p class="small-muted">관리자는 분쟁 확인 목적으로 열람합니다. 안내가 필요하면 위의 ‘운영 안내 보내기’를 쓰세요.</p>';
   else html += '<p class="small-muted">종료된 신청입니다.</p>';
   return html + '</section>';
@@ -439,7 +467,7 @@ function renderAdmin() {
   const me = currentAccount("admin"); if (!me) return renderLogin("admin");
   const pv = db.vendors.filter(v => v.status === "대기").length, pp = db.programs.filter(p => p.status === "대기").length;
   const flagged = db.applications.filter(a => adminFlags(a).length).length;
-  let html = hero("관리자 페이지 · " + h(me.name), "승인·신청 관리·정산을<br>한 곳에서 처리합니다.", "", "");
+  let html = hero("관리자 페이지 · " + h(me.name), "처리할 일", "", "");
   html += renderStats([["업체 승인 대기", pv, "전체 업체 " + db.vendors.length], ["프로그램 심사 대기", pp, "전체 " + db.programs.length], ["신청 처리 필요", flagged, "미응답·분쟁·수수료"], ["진행 중 신청", db.applications.filter(a => !CLOSED.includes(a.status)).length, "전체 " + db.applications.length]]);
   html += renderTabs([["overview", "현황"], ["applications", "신청 관리", flagged || ""], ["vendors", "업체 승인", pv || ""], ["programs", "프로그램 심사", pp || ""], ["schools", "학교 계정"], ["fees", "수수료 정산"], ["docs", "서류·개인정보"], ["data", "데이터·설정"]], ui.adminTab, "admin-tab");
   const t = ui.adminTab;
@@ -511,8 +539,8 @@ function renderAdminFees() {
   const st = a => (a.fee && a.fee.status) || "청구 전";
   const contractSum = sum(a => agreedTotal(a)), feeSum = sum(a => feeAmount(a));
   const paid = sum(a => st(a) === "납부 완료" ? feeAmount(a) : 0), billed = sum(a => st(a) === "청구됨" ? feeAmount(a) : 0);
-  let html = renderStats([["계약 성사 금액", money(contractSum), rows.length + "건"], ["수수료(5%) 합계", money(feeSum), "계약 성사 건만"], ["청구됨(미납)", money(billed), ""], ["납부 완료", money(paid), ""]]);
-  html += '<section class="panel"><div class="results-head"><div><h2>계약 수수료 정산</h2><p>예산잇다를 통해 계약이 성사된 경우(계약·수업 확정 이후)에만 업체에 계약금액의 5%를 청구합니다. 모든 업체 같은 요율이며 추천 순위와 무관합니다. 학교 대금은 에듀파인으로 학교가 업체에 직접 지급합니다.</p></div></div><div style="overflow:auto"><table class="data-table"><thead><tr><th>신청</th><th>업체</th><th>학교</th><th>상태</th><th>합의 금액</th><th>수수료 5%</th><th>정산 상태</th><th>처리</th></tr></thead><tbody>' + (rows.length ? rows.map(a => '<tr><td>' + h(a.programTitle) + '</td><td>' + h(a.vendorName) + '</td><td>' + h(a.schoolName) + '</td><td>' + renderStatus(a.status) + '</td><td>' + money(agreedTotal(a)) + '</td><td><b>' + money(feeAmount(a)) + '</b></td><td><span class="tag ' + (st(a) === "납부 완료" ? "good" : st(a) === "청구됨" ? "warn" : "") + '">' + h(st(a)) + '</span>' + (a.fee && a.fee.billedAt ? '<br><span class="small-muted">청구 ' + fmtD(a.fee.billedAt) + (a.fee.paidAt ? ' · 납부 ' + fmtD(a.fee.paidAt) : '') + '</span>' : '') + '</td><td>' + (st(a) === "청구 전" ? '<button class="btn small purple" data-action="fee-bill" data-id="' + a.id + '">청구</button>' : st(a) === "청구됨" ? '<button class="btn small purple" data-action="fee-paid" data-id="' + a.id + '">납부 확인</button>' : '-') + '</td></tr>').join("") : '<tr><td colspan="8">아직 계약이 성사된 신청이 없습니다.</td></tr>') + '</tbody></table></div></section>';
+  let html = renderStats([["계약 성사 금액", money(contractSum), rows.length + "건"], ["수수료 합계", money(feeSum), "계약 성사 건만"], ["청구됨(미납)", money(billed), ""], ["납부 완료", money(paid), ""]]);
+  html += '<section class="panel"><div class="results-head"><div><h2>계약 수수료 정산</h2><p>예산잇다를 통해 계약이 성사된 경우(계약·수업 확정 이후)에만 업체에 수수료를 청구합니다. 요율: 첫 계약 ' + pct(FEE_RATES.first) + ' · 같은 학교 재계약 ' + pct(FEE_RATES.repeat) + '(구독 여부와 무관). 청구한 뒤에는 요율이 고정되며, 추천 순위와 무관합니다. 학교 대금은 에듀파인으로 학교가 업체에 직접 지급합니다.</p></div></div><div style="overflow:auto"><table class="data-table"><thead><tr><th>신청</th><th>업체</th><th>학교</th><th>상태</th><th class="num">합의 금액</th><th>요율</th><th class="num">수수료</th><th>정산 상태</th><th>처리</th></tr></thead><tbody>' + (rows.length ? rows.map(a => '<tr><td>' + h(a.programTitle) + '</td><td>' + h(a.vendorName) + '</td><td>' + h(a.schoolName) + '</td><td>' + renderStatus(a.status) + '</td><td class="num">' + money(agreedTotal(a)) + '</td><td>' + h(feeRateLabel(a)) + '</td><td class="num"><b>' + money(feeAmount(a)) + '</b></td><td><span class="tag ' + (st(a) === "납부 완료" ? "good" : st(a) === "청구됨" ? "warn" : "") + '">' + h(st(a)) + '</span>' + (a.fee && a.fee.billedAt ? '<br><span class="small-muted">청구 ' + fmtD(a.fee.billedAt) + (a.fee.paidAt ? ' · 납부 ' + fmtD(a.fee.paidAt) : '') + '</span>' : '') + '</td><td>' + (st(a) === "청구 전" ? '<button class="btn small purple" data-action="fee-bill" data-id="' + a.id + '">청구</button>' : st(a) === "청구됨" ? '<button class="btn small purple" data-action="fee-paid" data-id="' + a.id + '">납부 확인</button>' : '-') + '</td></tr>').join("") : '<tr><td colspan="8">아직 계약이 성사된 신청이 없습니다.</td></tr>') + '</tbody></table></div></section>';
   return html;
 }
 function renderAdminDocs() {

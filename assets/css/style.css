@@ -332,3 +332,251 @@ tr.changed td{background:#fffaf0}
 .form-grid.four-col{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:860px){.home-layout{grid-template-columns:1fr}.form-grid.four-col{grid-template-columns:1fr 1fr}.guide-row{grid-template-columns:1fr}.optin{grid-template-columns:1fr}}
 .guide-row{padding:6px 9px;margin-bottom:5px}.guide-row .control{padding:5px 7px;font-size:12px}.guide-meta .tag{font-size:9px}
+
+/* =====================================================================
+   v5 브랜드 테마 — 예산잇다 로고 색(파랑·초록·남색) · 읽기 쉬운 글자 · 단정한 카드
+   (기존 규칙 위에 덮어씁니다. 되돌리려면 이 블록만 지우면 됩니다)
+   ===================================================================== */
+:root{
+  --ink:#0f2340;--muted:#4b5563;--line:#dfe4ec;--paper:#f5f7fb;
+  --brand:#1546d0;--brand-d:#0f37a8;--brand2:#eaf0fd;
+  --leaf:#0b8a62;--leaf2:#e4f5ee;
+  --blue:#1546d0;--blue2:#eaf0fd;
+  --green:#0b8a62;--green2:#e4f5ee;
+  --purple:#5b45c4;--purple2:#efecfb;
+  --amber:#9a5b00;--amber2:#fff3d6;
+  --red:#c2352b;--red2:#fdeceb;
+  --shadow:0 1px 2px rgba(15,35,64,.06);
+  --radius:16px
+}
+body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;--accent:var(--brand);--accent2:var(--brand2)}
+body.portal-school{--accent:var(--brand);--accent2:var(--brand2)}
+body.portal-vendor{--accent:var(--leaf);--accent2:var(--leaf2)}
+body.portal-admin{--accent:var(--purple);--accent2:var(--purple2)}
+body.portal-vendor .btn.blue{background:var(--accent);border-color:var(--accent)}
+
+/* 상단바 · 로고 */
+.topbar{background:#fff;border-bottom:1px solid var(--line);backdrop-filter:none}
+.top-inner{padding:12px 24px;gap:16px}
+.brand{margin-right:auto;display:flex;align-items:center}
+.brand-logo{display:block;height:34px;width:auto}
+.portal-nav{background:#eef1f6}
+.portal-nav a{padding:9px 16px;font-size:15px;font-weight:700;color:var(--muted)}
+.portal-nav a[aria-current="page"]{color:#fff}
+.split-link{font-size:14px;color:var(--ink);padding:8px 12px;border-color:var(--line)}
+.storage-badge{font-size:13px;color:var(--muted)}
+.user-chip{font-size:14px;color:var(--muted)}
+
+/* 본문 기본 */
+.shell{padding:20px 24px 56px}
+.demo-notice{display:block;background:#fff8e6;border:1px solid #f0dfb3;border-radius:12px;padding:10px 14px;color:#5d4117;font-size:15px;margin-bottom:18px}
+.demo-notice summary{cursor:pointer}
+.demo-notice p{margin:8px 0 0;font-size:14px}
+.eyebrow{font-size:14px;letter-spacing:0;text-transform:none;font-weight:700}
+.hero h1{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.03em}
+.hero p{font-size:16px;color:var(--muted)}
+.panel,.stat,.app-card,.program-card{border:1px solid var(--line);box-shadow:var(--shadow)}
+.panel{padding:20px}
+.panel h2{font-size:19px;font-weight:800}
+.panel h3{font-size:16px}
+.panel-intro,.results-head p{font-size:15px;color:var(--muted)}
+.small-muted,.field-note{font-size:13px;color:var(--muted)}
+
+/* 처음 화면 */
+.home-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 36px;margin:0 0 28px}
+.home-hero h1{font-size:clamp(28px,3.6vw,40px);line-height:1.25;margin:6px 0 10px}
+.home-hero p{margin:0;max-width:620px}
+.home-hero .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.home-hero .hero-note{font-size:14px;margin-top:10px}
+.btn.big{min-height:52px;padding:12px 22px;font-size:17px;border-radius:12px}
+.section-title{font-size:20px;font-weight:800;margin:0 0 12px;letter-spacing:-.02em}
+.task-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.task-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer;min-height:132px}
+.task-card:hover{border-color:var(--brand)}
+.task-card:focus-visible{outline:3px solid #8fb0f5;outline-offset:2px}
+.task-icon{width:44px;height:44px;border-radius:12px;background:var(--brand2);display:grid;place-items:center;font-size:22px}
+.task-body{display:grid;gap:4px}
+.task-body b{font-size:17px}
+.task-body span:last-child{font-size:14px;color:var(--muted)}
+.task-who{font-size:13px;font-weight:700;color:var(--brand)}
+a.task-card .task-who{color:var(--leaf)}
+a.task-card .task-icon{background:var(--leaf2)}
+.task-go{font-size:24px;line-height:1;color:var(--muted)}
+.sub-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 2px 0;font-size:15px}
+.sub-links a{color:var(--brand-d);font-weight:700;text-underline-offset:3px;padding:6px 0}
+.flow-details{margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.flow-details summary{font-size:16px;font-weight:700;color:var(--ink)}
+.flow-details p{padding:0;font-size:14px}
+.flow-row{list-style:none;padding:0;margin:14px 0 6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.flow-row li{background:var(--paper);border-radius:12px;padding:12px;font-size:14px;color:var(--muted)}
+.flow-row b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+
+/* 버튼 */
+.btn{min-height:44px;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700;border-color:#cfd6e2;color:var(--ink)}
+.btn:hover{transform:none;border-color:#9fb0c8}
+.btn.small{min-height:38px;padding:6px 12px;font-size:14px}
+.btn.primary,.btn.blue,.btn.purple,.btn.danger{color:#fff}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 85%,#000)}
+.btn:focus-visible,.portal-nav a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #8fb0f5;outline-offset:2px}
+.link-btn{font-size:15px}
+
+/* 탭 — 하려는 일 이름이 잘 보이게 */
+.tabs{gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{font-size:16px;font-weight:700;padding:12px 16px 11px;border-bottom-width:3px;min-height:48px}
+.tabs .count{font-size:13px;font-weight:700}
+
+/* 숫자 카드: 먼저 확인할 정보 */
+.stat{padding:16px 18px}
+.stat .label{font-size:14px;font-weight:700;color:var(--ink)}
+.stat .value{font-size:28px;font-weight:800}
+.stat .hint{font-size:13px;color:var(--muted)}
+
+/* 입력 */
+.field label,.label{font-size:14px;font-weight:700;color:var(--ink)}
+.field input,.field select,.field textarea,.control{font-size:16px;min-height:46px;border:1px solid #c9d1dd;border-radius:10px;padding:10px 12px}
+.field textarea{min-height:90px}
+.field input::placeholder,.field textarea::placeholder{color:#6b7280}
+.checkline{font-size:14px;color:var(--ink)}
+.checkline input{width:18px;height:18px}
+.pick{font-size:15px;padding:10px 14px;min-height:56px}
+.pick span{font-size:13px}
+.headcount-hint{font-size:14px}
+
+/* 카드 · 목록 */
+.program-title{font-size:17px}
+.program-vendor,.app-meta{font-size:14px;color:var(--muted)}
+.program-desc{font-size:15px;color:var(--ink)}
+.price{font-size:19px}
+.price small{font-size:12px}
+.score-breakdown span{font-size:13px}
+.tag{font-size:13px;padding:3px 9px}
+.status{font-size:13px;padding:4px 10px}
+.app-top h3{font-size:17px}
+.app-detail span{font-size:13px;color:var(--muted)}
+.app-detail b{font-size:15px}
+.list-row h3{font-size:16px}
+.list-row p{font-size:14px}
+.event{font-size:13px}
+.notice-card,.vendor-banner,.admin-banner,.cancel-banner,.privacy-box,.contact-box,.admin-box{font-size:14px}
+.project-banner{font-size:15px}
+details summary{font-size:14px}
+details p,details ul{font-size:14px;color:var(--muted)}
+.panel details{margin-top:12px}
+.empty{font-size:15px;color:var(--muted)}
+.deadline b{font-size:15px}
+.check{font-size:14px}
+.step{font-size:13px}
+.todo{font-size:14px}
+.source{font-size:12px}
+.doc-row h4{font-size:15px}
+.doc-row p{font-size:13px}
+.lv{font-size:12px}
+.demo-accounts button{font-size:14px}
+.kbd{font-size:14px}
+
+/* 표: 금액은 오른쪽 정렬, 글자 크게 */
+.data-table,.compare-box table,.quote-table{font-size:14px}
+.data-table th,.compare-box th{font-size:13px;color:var(--ink)}
+.data-table .num,.compare-box .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.quote-table td:last-child,.budget-table .num{font-variant-numeric:tabular-nums}
+.slot-table{font-size:13px}
+.slot-table th{font-size:12px}
+.week-grid{font-size:12px}
+.chip{font-size:11px}
+.budget-table .control{font-size:15px}
+
+/* 대화 */
+.bubble{font-size:15px}
+.bubble .who{font-size:12px}
+.bubble.system{font-size:13px}
+.composer textarea{font-size:16px}
+
+/* 기타 */
+.modal p{font-size:15px}
+.modal h2{font-size:20px}
+.toast{font-size:15px}
+.footer{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);background:#fff;padding:18px 24px}
+.footer-logo{height:22px;width:auto}
+
+/* 분할 화면 칸 안 */
+body.in-pane .brand-logo{height:26px}
+body.in-pane .portal-nav a{padding:7px 11px;font-size:14px}
+body.in-pane .home-hero{padding:20px;grid-template-columns:1fr}
+body.in-pane .task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* 화면 폭별 */
+@media(max-width:1100px){.task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+  .home-hero{grid-template-columns:1fr;padding:24px}
+  .split-link,.storage-badge{display:none}
+}
+@media(max-width:620px){
+  .top-inner{padding:10px 12px;gap:8px}
+  .brand-logo{height:26px}
+  .portal-nav{order:3;width:100%;justify-content:space-between}
+  .portal-nav a{flex:1;text-align:center;padding:9px 6px;font-size:14px}
+  .shell{padding:14px 12px 40px}
+  .home-hero{padding:20px 16px;border-radius:16px}
+  .home-hero h1{font-size:26px}
+  .home-hero .hero-actions{display:grid}
+  .btn.big{width:100%}
+  .task-grid{grid-template-columns:1fr}
+  .task-card{min-height:0}
+  .flow-row{grid-template-columns:1fr}
+  .btn.small{min-height:44px}
+  .tabs button{padding:12px 12px 11px;font-size:15px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat .value{font-size:24px}
+  /* 넓은 표: 줄이지 않고 옆으로 넘겨 보기, 첫 열(항목 이름)은 고정 */
+  .data-table th:first-child,.data-table td:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line)}
+  .data-table thead th:first-child{background:#f2f5f2}
+  .data-table td,.data-table th{min-width:96px}
+}
+details summary{color:var(--accent)}
+.demo-notice summary{color:inherit}
+.btn{white-space:nowrap}
+@media(max-width:620px){
+  .topbar{position:static}
+  .tabs{flex-wrap:wrap;overflow:visible;border-bottom:0;gap:6px}
+  .tabs button{flex:1 1 calc(50% - 6px);border:1px solid var(--line);border-radius:10px;background:#fff;text-align:center}
+  .tabs button[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+  .user-chip{font-size:13px}
+}
+/* 처음 화면: 예산잇다 심볼을 크게, 옅게(배경 장식) */
+.home-hero{position:relative;overflow:hidden;grid-template-columns:minmax(0,1fr)}
+.home-hero-text{position:relative;z-index:1}
+.hero-symbol{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:min(520px,44vw);height:auto;opacity:.16;pointer-events:none;user-select:none}
+@media(max-width:860px){.hero-symbol{width:340px;right:-90px;top:auto;bottom:-60px;transform:none;opacity:.1}}
+body.in-pane .hero-symbol{opacity:.08}
+
+/* =====================================================================
+   v5.2 민트 포인트 색 (밝은 민트는 배경·강조, 글자를 얹는 버튼은 진한 민트로 대비 확보)
+   ===================================================================== */
+:root{--mint:#2ac1bc;--mint-d:#0b807b;--mint2:#e6f8f7;--mint3:#c9efed}
+body,body.portal-school{--accent:var(--mint-d);--accent2:var(--mint2)}
+body.portal-vendor{--accent:var(--brand);--accent2:var(--brand2)}
+body.portal-vendor .btn.blue{background:var(--brand);border-color:var(--brand)}
+.btn.blue{background:var(--brand);border-color:var(--brand)}
+.portal-nav a[aria-current="page"]{background:var(--accent)}
+.home-hero{background:linear-gradient(135deg,var(--mint2) 0%,#f4fcfb 60%,#fff 100%);border-color:var(--mint3)}
+.home-hero .eyebrow{color:var(--mint-d)}
+.hero-symbol{opacity:.2}
+.task-card:hover{border-color:var(--mint)}
+.task-icon{background:var(--mint2)}
+.task-who{color:var(--mint-d)}
+a.task-card .task-who{color:var(--brand)}
+a.task-card .task-icon{background:var(--brand2)}
+.sub-links a{color:var(--mint-d)}
+.btn:focus-visible,.portal-nav a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.task-card:focus-visible{outline-color:#7fdcd8}
+.score-ring{background:conic-gradient(var(--accent) calc(var(--score)*1%),#e6eef0 0)}
+/* 직거래 이탈 방지: 연락처 잠금 · 플랫폼 서류 · 업체 실적 배지 */
+.lock-note{margin:12px 0 0;background:#f4f6f9;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--ink)}
+.platform-docs{margin-top:12px;border:1px solid var(--mint3);background:var(--mint2);border-radius:14px;padding:12px 16px}
+.platform-docs .pd-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}
+.platform-docs ul{list-style:none;padding:0;margin:8px 0 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;font-size:14px}
+.platform-docs li{display:flex;gap:8px}
+.platform-docs .small-muted{margin:4px 0 0}
+.vbadge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:4px;background:#f1f3f6;color:var(--ink);vertical-align:1px}
+.vbadge.cert{background:var(--mint2);color:var(--mint-d)}
+.vbadge.new{color:var(--muted)}
+@media(max-width:620px){.platform-docs ul{grid-template-columns:1fr}}

@@ -77,7 +77,7 @@ function seedSampleApps(store) {
     app.thread.push({ id: uid("m"), type: "msg", by: "school", name: app.schoolName + " · " + app.teacherName, text: "월·수요일 1~3교시 위주로 가능할까요?", at: ago(50) });
     app.thread.push({ id: uid("m"), type: "msg", by: "vendor", text: "네, 월·수요일 오전으로 맞춰 드리겠습니다.", at: ago(49) });
     startAgreement(app, q);
-    app.thread.push({ id: uid("m"), type: "system", by: "system", text: "학교가 견적(" + money(quoteTotals(q).total) + ")을 수락했습니다. 연락처가 공개되고 시간표·서류 탭이 열렸습니다.", at: ago(48) });
+    app.thread.push({ id: uid("m"), type: "system", by: "system", text: "학교가 견적(" + money(quoteTotals(q).total) + ")을 수락했습니다. 시간표·서류 탭이 열렸습니다(연락처는 계약·수업 확정 뒤 공개).", at: ago(48) });
     app.status = "합의"; app.updatedAt = ago(20);
     ev(app, "견적", "합의", "견적 수락·합의", "school", app.schoolName + " · " + app.teacherName, money(quoteTotals(q).total), ago(48));
     const days = weekdaysFrom(addDays(7), 10).filter(d => ["월", "수"].includes(dayOf(d)));

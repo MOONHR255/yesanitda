@@ -3,32 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="예산잇다 — 학교 교육사업 업체 추천·견적 협의·시간표·서류를 잇는 시연용 시제품 (에듀잇 Edu-it 팀)">
+<meta name="description" content="예산잇다 — 학교 교육사업 업체 추천·견적 협의·시간표·서류를 잇는 시연용 시제품 (Edu-it 팀)">
 <title>예산잇다 · 시제품 v3</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<meta name="theme-color" content="#2ac1bc">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 <header class="topbar">
   <div class="top-inner">
     <a class="brand" href="#/" aria-label="예산잇다 처음 화면">
-      <div class="brand-mark">잇</div>
-      <div><span class="brand-name">예산잇다</span><span class="brand-sub">학교 교육사업 매칭 · 시제품 v3</span></div>
+      <img class="brand-logo" src="assets/img/logo-yesanitda.png" alt="예산잇다" width="956" height="175">
     </a>
     <nav class="portal-nav" aria-label="페이지 이동">
-      <a href="#/school" data-portal="school">학교</a>
-      <a href="#/vendor" data-portal="vendor">업체</a>
-      <a href="#/admin" data-portal="admin">관리자</a>
+      <a href="#/school" data-portal="school">학교 화면</a>
+      <a href="#/vendor" data-portal="vendor">업체 화면</a>
+      <a href="#/admin" data-portal="admin">관리자 화면</a>
     </nav>
     <div id="userArea"></div>
-    <a class="split-link" href="split.html" title="한 화면에 학교·업체를 나란히 띄웁니다">⇆ 분할 화면</a>
+    <a class="split-link" href="split.html" title="한 화면에 학교·업체를 나란히 띄웁니다">⇆ 나란히 보기</a>
     <div class="storage-badge" id="storageBadge"><span class="storage-dot"></span><span class="storage-text">불러오는 중</span></div>
   </div>
 </header>
 <main class="shell">
-  <div class="demo-notice"><span class="icon">ⓘ</span><div><b>시제품 안내</b> 학교·업체·프로그램·신청은 모두 가상 예시입니다. 비밀번호 접속은 시연용이며 실제 서버 인증·권한 검증이 아닙니다. 공개 사이트이므로 실제 개인정보(학생 정보·실명·연락처·주민등록번호 등)는 입력하지 마세요.</div></div>
+  <details class="demo-notice"><summary><b>시제품 안내</b> 실제 개인정보는 입력하지 마세요.</summary><p>학교·업체·프로그램·신청은 모두 가상 예시입니다. 비밀번호 접속은 시연용이며 실제 서버 인증·권한 검증이 아닙니다. 공개 사이트이므로 실제 개인정보(학생 정보·실명·연락처·주민등록번호 등)는 입력하지 마세요.</p></details>
   <div id="app" aria-live="polite"><div class="loading">불러오는 중…</div></div>
 </main>
-<footer class="footer">에듀잇(Edu-it) · 예산잇다 시연용 프로토타입 · 실제 견적·계약·서류 처리는 학교 규정과 관련 법령에 따라 별도로 확인해야 합니다.</footer>
+<footer class="footer"><img class="footer-logo" src="assets/img/logo-eduit.png" alt="Edu-it" width="556" height="153"><span>예산잇다 시연용 시제품 · 실제 견적·계약·서류 처리는 학교 규정과 관련 법령에 따라 별도로 확인해야 합니다.</span></footer>
 <div id="modalRoot"></div>
 <div id="toastRoot" aria-live="polite"></div>
 

@@ -16,7 +16,10 @@ const PERIODS = [1,2,3,4,5,6,7];
 const PERIOD_START = {1:"0900",2:"0955",3:"1050",4:"1145",5:"1330",6:"1425",7:"1520"}; // 캘린더 내보내기용(학교 일과에 맞게 조정)
 const PERIOD_MIN = 45;
 const DEMO_PW = { school: "1111", vendor: "2222", admin: "3333" };
-const FEE_RATE = 0.05;          // 계약 수수료 5% (정책서·사업계획서) — 추천 순위와 무관
+const FEE_RATE = 0.05;          // 계약 수수료 기본 5% (정책서·사업계획서) — 추천 순위와 무관
+/* 수수료 요율표: 첫 계약 5%, 같은 학교와 재계약은 할인 (직거래 이탈 방지). 구독(지역 수요 리포트)과는 별개 */
+const FEE_RATES = { first: 0.05, repeat: 0.025 };
+const CERTIFIED_MIN = 1;        // 예산잇다에서 수업을 완료한 계약이 이 건수 이상이면 '인증 업체'
 const QUOTE_VALID_DAYS = 7;     // 견적·일정 유효기간 기본값 (사업계획서 피드백 ③)
 const OVERDUE_HOURS = 24;       // 업체 미응답 판단 기준(관리자 화면)
 const RETENTION_DAYS = 30;
@@ -273,4 +276,33 @@ function adminFlags(app) {
   if (CONTRACTED.includes(app.status) && (!app.fee || app.fee.status === "청구 전")) f.push({ key: "fee", label: "수수료 청구 대기", tone: "blue" });
   return f;
 }
-function feeAmount(app) { return Math.round(agreedTotal(app) * FEE_RATE); }
+/* 같은 학교와 이전에 예산잇다로 계약(확정 이상)한 적이 있으면 재계약 */
+function isRepeatContract(app) { return db.applications.some(a => a.id !== app.id && a.schoolId === app.schoolId && a.vendorId === app.vendorId && CONTRACTED.includes(a.status) && String(a.createdAt) < String(app.createdAt)); }
+function feeRate(app) {
+  if (app.fee && app.fee.rate != null && app.fee.status && app.fee.status !== "청구 전") return app.fee.rate; // 청구한 뒤에는 요율 고정
+  return isRepeatContract(app) ? FEE_RATES.repeat : FEE_RATES.first;
+}
+function feeRateLabel(app) { return pct(feeRate(app)) + " (" + (isRepeatContract(app) ? "같은 학교 재계약" : "첫 계약") + ")"; }
+function pct(r) { return (Math.round(r * 1000) / 10) + "%"; }
+function feeAmount(app) { if (app.fee && app.fee.amount && app.fee.status && app.fee.status !== "청구 전") return app.fee.amount; return Math.round(agreedTotal(app) * feeRate(app)); }
+/* 업체 실적: 예산잇다에서 맺은 계약만 셈 (취소·직거래 건은 들어가지 않음) */
+function vendorRecord(vendorId) {
+  const apps = db.applications.filter(a => a.vendorId === vendorId);
+  const contracted = apps.filter(a => CONTRACTED.includes(a.status)).length, done = apps.filter(a => a.status === "완료");
+  const rated = done.filter(a => a.review && a.review.rating);
+  const avg = rated.length ? Math.round(rated.reduce((n, a) => n + a.review.rating, 0) / rated.length * 10) / 10 : 0;
+  return { contracted, done: done.length, reviews: rated.length, avg, certified: done.length >= CERTIFIED_MIN };
+}
+/* 연락처 공개는 계약·수업 확정 이후 */
+function contactOpen(app) { return CONTRACTED.includes(app.status); }
+/* 계약 확정 전 메시지의 연락처(전화·이메일·메신저 아이디·링크)를 가림 */
+function maskContact(text) {
+  let n = 0; const rep = (re, to) => { text = text.replace(re, () => { n++; return to; }); };
+  rep(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, "[연락처 가림]");
+  rep(/\b0\d{1,2}[-)\s.]?\d{3,4}[-\s.]?\d{4}\b/g, "[연락처 가림]");
+  rep(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[이메일 가림]");
+  rep(/(https?:\/\/)?(open\.kakao\.com|pf\.kakao\.com|band\.us|forms\.gle)\/\S*/gi, "[외부 링크 가림]");
+  rep(/(?<![가-힣A-Za-z])(카톡|카카오톡|카카오|kakao|텔레그램|라인)(?![가-힣])\s*(아이디|id|ID)?\s*[:：]?\s*(?=[A-Za-z0-9_.-]*[A-Za-z])[A-Za-z0-9_.-]{3,}/gi, "[메신저 아이디 가림]"); // 단어 속 '라인'(온라인 등) 제외, 아이디는 영문 포함
+  return { text, n };
+}
+function maskIfPreContract(app, text) { if (!text || contactOpen(app)) return { text: text, n: 0 }; return maskContact(text); }

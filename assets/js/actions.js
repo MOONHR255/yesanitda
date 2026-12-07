@@ -82,7 +82,7 @@ function loginOk(role, account, extra) {
   loginFail[role] = { n: 0, until: 0 };
   session[role] = Object.assign({ id: account.id }, extra || {}); saveSession();
   account.lastLoginAt = stamp(); saveStore();
-  if (role === "school") { query = defaultQuery(account); compareIds = []; rankedResults = rankPrograms(query); ui.schoolTab = "home"; ui.openProject = ""; ui.activeProject = ""; }
+  if (role === "school") { query = defaultQuery(account); compareIds = []; rankedResults = rankPrograms(query); ui.schoolTab = ui.nextSchoolTab || "home"; ui.nextSchoolTab = ""; ui.openProject = ""; ui.activeProject = ""; }
   ui.openApp[role] = "";
   render();
   if (role === "school") { const due = dueNotices(account.id); if (due.length) setTimeout(() => showToast("🔔 일정 안내: " + due[0].i.label + " " + ddayLabel(due[0].d) + " (" + due[0].p.title + ")" + (due.length > 1 ? " 외 " + (due.length - 1) + "건" : "")), 1600); }
@@ -120,7 +120,7 @@ function openCounter(app) {
 function openAccept(app) {
   const q = latestQuote(app); if (!q) return;
   if (quoteValidity(q).expired) { showToast("유효기간이 지난 견적은 수락할 수 없습니다. 재견적을 요청하세요."); return; }
-  openModal('<form id="acceptForm" data-id="' + app.id + '"><h2 id="modalTitle">이 견적으로 합의할까요?</h2><p>수락하면 견적이 고정되고 서로의 연락처가 공개되며, 시간표 조정과 서류 체크가 시작됩니다. (학교 내부 결재·계약 절차를 대신하지 않습니다.)</p>' + quoteTable(q) + '<label class="checkline"><input type="checkbox" name="ok" required>강사비·재료비(렌털비)·기타 금액과 그룹·차시 수를 확인했습니다.</label><div class="modal-actions"><button class="btn" type="button" data-action="close-modal">취소</button><button class="btn primary" type="submit">견적 수락</button></div></form>');
+  openModal('<form id="acceptForm" data-id="' + app.id + '"><h2 id="modalTitle">이 견적으로 합의할까요?</h2><p>수락하면 견적이 고정되고 시간표 조정과 서류 체크가 시작됩니다. 서로의 연락처는 <b>계약·수업 확정 뒤</b>에 공개됩니다. (학교 내부 결재·계약 절차를 대신하지 않습니다.)</p>' + quoteTable(q) + '<label class="checkline"><input type="checkbox" name="ok" required>강사비·재료비(렌털비)·기타 금액과 그룹·차시 수를 확인했습니다.</label><div class="modal-actions"><button class="btn" type="button" data-action="close-modal">취소</button><button class="btn primary" type="submit">견적 수락</button></div></form>');
 }
 function openReject(app) {
   openModal('<form id="rejectForm" data-id="' + app.id + '"><h2 id="modalTitle">신청을 거절합니다</h2><p>' + h(app.schoolName) + ' · ' + h(app.programTitle) + '<br>거절 사유는 학교에 그대로 전달됩니다.</p><div class="field"><label>거절 사유</label><select name="reason">' + optionList(["희망 일정에 운영이 어렵습니다", "요청 인원(정원)을 수용하기 어렵습니다", "제시 예산으로 운영이 어렵습니다", "운영 지역 밖입니다", "요청 내용과 프로그램이 맞지 않습니다", "기타"], "") + '</select></div><div class="field" style="margin-top:10px"><label>상세 사유 · 대안 제안(선택)</label><textarea name="note" maxlength="300" placeholder="예: 3월은 어렵지만 4월 둘째 주부터 가능합니다."></textarea></div><div class="modal-actions"><button class="btn" type="button" data-action="close-modal">돌아가기</button><button class="btn danger" type="submit">거절 처리</button></div></form>');
@@ -210,7 +210,7 @@ function exportIcs(app) {
   showToast("확정된 " + slots.length + "칸을 캘린더 파일로 내려받았습니다(D-1 알림 포함). 교시 시각은 학교 일과에 맞게 조정하세요.");
 }
 function exportJSON() { const safe = clone(db); [safe.schools, safe.vendors, safe.admins].forEach(l => l.forEach(u => { u.pw = "(생략)"; })); exportFile("예산잇다_시연데이터.json", JSON.stringify(safe, null, 2)); showToast("시연 데이터를 내려받았습니다(비밀번호 해시 제외)."); }
-function exportCSV() { const rows = [["신청ID", "학교", "담당 교사", "프로그램", "업체", "상태", "예상액", "합의/최근 견적", "강사비", "재료비/렌털비", "수수료(5%)", "신청일"]]; db.applications.forEach(a => { const q = agreedQuote(a) || latestQuote(a), t = q ? quoteTotals(q) : null; rows.push([a.id, a.schoolName, a.teacherName, a.programTitle, a.vendorName, APP_STATUS[a.status].label, a.estimate.total, t ? t.total : "", t ? t.instructorTotal : "", t ? (q.materialType + " " + t.materialTotal) : "", CONTRACTED.includes(a.status) ? feeAmount(a) : "", a.createdAt]); }); const csv = "﻿" + rows.map(r => r.map(v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n"); exportFile("예산잇다_신청목록.csv", csv, "text/csv;charset=utf-8"); }
+function exportCSV() { const rows = [["신청ID", "학교", "담당 교사", "프로그램", "업체", "상태", "예상액", "합의/최근 견적", "강사비", "재료비/렌털비", "수수료 요율", "수수료", "신청일"]]; db.applications.forEach(a => { const q = agreedQuote(a) || latestQuote(a), t = q ? quoteTotals(q) : null; rows.push([a.id, a.schoolName, a.teacherName, a.programTitle, a.vendorName, APP_STATUS[a.status].label, a.estimate.total, t ? t.total : "", t ? t.instructorTotal : "", t ? (q.materialType + " " + t.materialTotal) : "", CONTRACTED.includes(a.status) ? pct(feeRate(a)) : "", CONTRACTED.includes(a.status) ? feeAmount(a) : "", a.createdAt]); }); const csv = "﻿" + rows.map(r => r.map(v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n"); exportFile("예산잇다_신청목록.csv", csv, "text/csv;charset=utf-8"); }
 
 /* ---------- 합의 시작 ---------- */
 function newDoc(key, owner, insId) { return { id: uid("doc"), key: key, owner: owner, instructorId: insId || null, status: "미제출", file: null, note: "", log: [] }; }
@@ -316,7 +316,7 @@ const FORMS = {
     const me = currentAccount("school"), r = rankedResults.find(x => x.program.id === f.dataset.id); if (!me || !r) return;
     const d = new FormData(f), p = r.program, e = r.plan;
     const app = { id: uid("app"), programId: p.id, programTitle: p.title, kind: p.kind, vendorId: p.vendorId, vendorName: r.vendor.name, schoolId: me.id, schoolName: me.name, teacherName: teacherName(), region: query.region, grade: query.grade, students: e.students, classes: e.classes, perClass: e.perClass, mode: e.mode, groups: e.groups, sessions: e.sessions, estimate: { instructor: e.instructor, material: e.material, total: e.total }, extraCost: Number(query.extraCost) || 0, offerBudget: Number(d.get("offerBudget")) || 0, wishDate: String(d.get("wishDate") || ""), wishDays: checkedValues(f, "wishDays"), wishPeriods: checkedValues(f, "wishPeriods").map(Number), status: "신청", thread: [], events: [], agreedQuoteId: null, schedule: null, instructors: [], docs: [], cancelRequest: null, fee: null, review: null, adminNote: "", createdAt: stamp(), updatedAt: stamp() };
-    app.thread.push({ id: uid("m"), type: "request", by: "school", name: me.name + " · " + teacherName(), offerBudget: app.offerBudget, wishDate: app.wishDate, wishDays: app.wishDays, wishPeriods: app.wishPeriods, text: String(d.get("memo") || "").trim(), at: stamp() });
+    app.thread.push({ id: uid("m"), type: "request", by: "school", name: me.name + " · " + teacherName(), offerBudget: app.offerBudget, wishDate: app.wishDate, wishDays: app.wishDays, wishPeriods: app.wishPeriods, text: maskContact(String(d.get("memo") || "").trim()).text, at: stamp() });
     addEvent(app, "", "신청", "신청 접수", "school", "추천 " + r.score + "점 · 예상 " + money(e.total));
     app.selection = selectionSnapshot(r); linkAppToProject(app, me);
     db.applications.push(app); setSeen(app.id, "school");
@@ -326,23 +326,25 @@ const FORMS = {
   quoteForm(f) {
     const app = findApp(f.dataset.id); if (!app) return;
     const q = readQuoteForm(f, app); delete q.students;
+    const qm = maskIfPreContract(app, q.text); q.text = qm.text; if (qm.n) showToast("견적 메모의 연락처 " + qm.n + "건을 가렸습니다. " + "연락처는 계약·수업 확정 뒤에 공개됩니다. 그전까지는 예산잇다 메시지로 대화해 주세요.");
     if (!q.validUntil || daysUntil(q.validUntil) < 0) return showToast("유효기간을 오늘 이후로 정해 주세요.");
     const rev = app.thread.filter(t => t.type === "quote").length + 1;
     const entry = Object.assign({ id: uid("q"), type: "quote", by: "vendor", revision: rev, students: app.students, at: stamp() }, q);
     app.thread.push(entry); setStatus(app, "견적", "vendor", rev > 1 ? "재견적 제안" : "견적 제안", "합계 " + money(quoteTotals(entry).total) + " · " + dateLabel(q.validUntil) + "까지 유효");
-    saveAndRender("견적을 학교에 보냈습니다.");
+    saveAndRender("견적을 학교에 보냈습니다." + (qm.n ? " 메모의 연락처 " + qm.n + "건은 가렸습니다(계약·수업 확정 뒤 공개)." : ""));
   },
   counterForm(f) {
     const app = findApp(f.dataset.id); if (!app) return; const d = new FormData(f);
-    const text = String(d.get("text") || "").trim(); if (!text) return showToast("요청 내용을 적어 주세요.");
+    const cm = maskIfPreContract(app, String(d.get("text") || "").trim()), text = cm.text; if (!text) return showToast("요청 내용을 적어 주세요.");
+    if (cm.n) showToast("연락처 " + cm.n + "건을 가렸습니다. " + "연락처는 계약·수업 확정 뒤에 공개됩니다. 그전까지는 예산잇다 메시지로 대화해 주세요.");
     app.thread.push({ id: uid("m"), type: "counter", by: "school", name: actorName("school"), items: checkedValues(f, "items"), wantTotal: Number(d.get("wantTotal")) || 0, text: text, at: stamp() });
-    setStatus(app, "조율", "school", "수정 요청", text.slice(0, 60)); saveAndRender("수정 요청을 보냈습니다. 업체 재견적을 기다립니다.");
+    setStatus(app, "조율", "school", "수정 요청", text.slice(0, 60)); saveAndRender("수정 요청을 보냈습니다. 업체 재견적을 기다립니다." + (cm.n ? " 연락처 " + cm.n + "건은 가렸습니다(계약·수업 확정 뒤 공개)." : ""));
   },
   acceptForm(f) {
     const app = findApp(f.dataset.id); if (!app) return; if (!f.querySelector('[name="ok"]').checked) return showToast("금액과 조건을 확인해 주세요.");
     const q = latestQuote(app); if (!q || quoteValidity(q).expired) return showToast("유효기간이 지난 견적은 수락할 수 없습니다.");
     startAgreement(app, q); app.teacherName = teacherName();
-    sysMsg(app, "학교가 견적(" + money(quoteTotals(q).total) + ")을 수락했습니다. 연락처가 공개되고 시간표·서류 탭이 열렸습니다.");
+    sysMsg(app, "학교가 견적(" + money(quoteTotals(q).total) + ")을 수락했습니다. 시간표·서류 탭이 열렸습니다(연락처는 계약·수업 확정 뒤 공개).");
     setStatus(app, "합의", "school", "견적 수락·합의", money(quoteTotals(q).total));
     ui.detailTab = "schedule"; saveAndRender("합의되었습니다. 이제 시간표와 서류를 맞춰 주세요.");
   },
@@ -433,6 +435,8 @@ const ACTIONS = {
   "logout": () => { const me = currentAccount(portal); delete session[portal]; saveSession(); ui.openApp[portal] = ""; render(); showToast((me ? me.name + " · " : "") + "접속을 종료했습니다."); },
   "login-mode": t => { ui.loginMode[t.dataset.role] = t.dataset.mode; render(); },
   "pick-school": t => { ui.loginPrefill.school = { name: t.dataset.name }; render(); const pw = $("#sl-pw"); if (pw) pw.focus(); },
+  /* 처음 화면 업무 버튼: 학교 화면을 열고, 접속 뒤 해당 탭을 바로 보여 줌 */
+  "start-task": t => { const tab = t.dataset.tab || "home"; if (currentAccount("school")) { ui.schoolTab = tab; ui.openApp.school = ""; } else ui.nextSchoolTab = tab; if (location.hash === "#/school") render(); else location.hash = "#/school"; },
   "school-tab": t => { ui.schoolTab = t.dataset.tab; ui.openApp.school = ""; render(); },
   "vendor-tab": t => { ui.vendorTab = t.dataset.tab; ui.openApp.vendor = ""; render(); },
   "admin-tab": t => { ui.adminTab = t.dataset.tab; ui.openApp.admin = ""; render(); },
@@ -457,20 +461,22 @@ const ACTIONS = {
   "accept-quote": t => openAccept(findApp(t.dataset.id)),
   "reject": t => openReject(findApp(t.dataset.id)),
   "cancel-before": t => { const app = findApp(t.dataset.id); askReason({ title: "신청을 취소할까요?", desc: "아직 합의 전이라 바로 취소됩니다.", button: "신청 취소", danger: true, onSubmit: reason => { sysMsg(app, "학교가 신청을 취소했습니다." + (reason ? " 사유: " + reason : "")); setStatus(app, "취소", "school", "합의 전 취소", reason); saveAndRender("신청을 취소했습니다."); } }); },
-  "request-cancel": t => { const app = findApp(t.dataset.id); askReason({ title: "취소 요청", desc: "합의 이후에는 상대가 동의해야 취소됩니다. 상대가 응답하지 않으면 운영팀이 중재합니다.", button: "상대에게 요청", danger: true, required: true, onSubmit: reason => { app.cancelRequest = { by: viewer(), reason: reason, at: stamp() }; sysMsg(app, sideLabel(viewer()) + "이(가) 취소를 요청했습니다: " + reason); addEvent(app, app.status, app.status, "취소 요청", viewer(), reason); saveAndRender("취소 요청을 보냈습니다."); } }); },
+  "request-cancel": t => { const app = findApp(t.dataset.id); askReason({ title: "취소 요청", desc: "합의 이후에는 상대가 동의해야 취소됩니다. 상대가 응답하지 않으면 운영팀이 중재합니다.<br><br>" + (viewer() === "school" ? "취소하면 이 건의 <b>선정 사유서·견적 비교·협의 기록·서류 체크리스트</b>를 예산잇다에서 만들 수 없습니다. 따로 계약하면 이 서류를 직접 작성해야 합니다." : "취소된 건은 <b>예산잇다 계약 실적·후기·인증 업체 배지</b>에 반영되지 않습니다."), button: "상대에게 요청", danger: true, required: true, onSubmit: reason => { app.cancelRequest = { by: viewer(), reason: reason, at: stamp() }; sysMsg(app, sideLabel(viewer()) + "이(가) 취소를 요청했습니다: " + reason); addEvent(app, app.status, app.status, "취소 요청", viewer(), reason); saveAndRender("취소 요청을 보냈습니다."); } }); },
   "resolve-cancel": t => {
     const app = findApp(t.dataset.id); if (!app || !app.cancelRequest) return; const v = viewer();
     if (t.dataset.answer === "agree") { app.cancelRequest = null; app.purgeAt = new Date(Date.now() + RETENTION_DAYS * 864e5).toISOString(); sysMsg(app, "양측 합의로 취소되었습니다."); setStatus(app, "취소", v, "상호 합의 취소", ""); saveAndRender("취소에 동의했습니다."); }
     else askReason({ title: "취소 요청 거절", desc: "계속 진행하는 이유를 상대에게 알려 주세요.", button: "거절하고 계속 진행", onSubmit: note => { app.cancelRequest = null; sysMsg(app, sideLabel(v) + "이(가) 취소 요청을 거절했습니다." + (note ? " " + note : "")); addEvent(app, app.status, app.status, "취소 요청 거절", v, note); saveAndRender("취소 요청을 거절했습니다."); } });
   },
-  "finalize": t => { const app = findApp(t.dataset.id); if (!app || !readiness(app).ready) return showToast("시간표·강사·서류가 모두 완료되어야 합니다."); askConfirm("계약·수업을 확정할까요?", "시간표·서류가 모두 준비되었습니다. 확정하면 운영팀이 업체에 계약 수수료(5%)를 청구합니다(학교 부담 없음). 실제 계약은 학교 규정과 행정실 절차를 따릅니다.", "확정", () => { sysMsg(app, "학교가 계약·수업을 확정했습니다."); setStatus(app, "확정", "school", "계약·수업 확정", "합의 금액 " + money(agreedTotal(app))); app.fee = { status: "청구 전", amount: feeAmount(app), billedAt: "", paidAt: "" }; saveAndRender("계약·수업을 확정했습니다."); }); },
+  "finalize": t => { const app = findApp(t.dataset.id); if (!app || !readiness(app).ready) return showToast("시간표·강사·서류가 모두 완료되어야 합니다."); askConfirm("계약·수업을 확정할까요?", "시간표·서류가 모두 준비되었습니다. 확정하면 양측 연락처가 공개되고, 운영팀이 업체에 계약 수수료(" + h(feeRateLabel(app)) + ")를 청구합니다(학교 부담 없음). 실제 계약은 학교 규정과 행정실 절차를 따릅니다.", "확정", () => { sysMsg(app, "학교가 계약·수업을 확정했습니다. 이제 양측 연락처가 공개됩니다."); setStatus(app, "확정", "school", "계약·수업 확정", "합의 금액 " + money(agreedTotal(app))); app.fee = { status: "청구 전", amount: feeAmount(app), billedAt: "", paidAt: "" }; saveAndRender("계약·수업을 확정했습니다."); }); },
   "start-class": t => { const app = findApp(t.dataset.id); if (!app) return; sysMsg(app, "업체가 수업 시작을 기록했습니다."); setStatus(app, "진행", "vendor", "수업 시작", ""); saveAndRender("수업 진행 상태로 바꿨습니다."); },
   "complete": t => openComplete(findApp(t.dataset.id)),
   "send-msg": t => {
     const app = findApp(t.dataset.id), box = $("#msgText"); if (!app || !box) return; const text = box.value.trim(); if (!text) return;
     if (/\d{6}\s*-\s*[1-4]\d{6}/.test(text)) { showToast("주민등록번호로 보이는 내용은 보낼 수 없습니다."); return; }
     if (/\d{2,6}-\d{2,6}-\d{2,8}/.test(text) && /계좌|통장|은행/.test(text)) { showToast("계좌번호로 보이는 내용은 메시지로 보낼 수 없습니다."); return; }
-    app.thread.push({ id: uid("m"), type: "msg", by: viewer(), name: viewer() === "school" ? actorName("school") : "", text: text, at: stamp() }); app.updatedAt = stamp(); setSeen(app.id, viewer()); box.value = ""; saveStore(); render();
+    const mm = maskIfPreContract(app, text);
+    app.thread.push({ id: uid("m"), type: "msg", by: viewer(), name: viewer() === "school" ? actorName("school") : "", text: mm.text, masked: mm.n || undefined, at: stamp() }); app.updatedAt = stamp(); setSeen(app.id, viewer()); box.value = ""; saveStore(); render();
+    if (mm.n) showToast("연락처 " + mm.n + "건을 가려서 보냈습니다. " + "연락처는 계약·수업 확정 뒤에 공개됩니다. 그전까지는 예산잇다 메시지로 대화해 주세요.");
   },
   "auto-schedule": t => openAutoSchedule(findApp(t.dataset.id)),
   "confirm-slot": t => { const app = findApp(t.dataset.id); const s = app && app.schedule.slots.find(x => x.id === t.dataset.slot); if (!s) return; if (viewer() === "school") s.okSchool = true; else s.okVendor = true; app.updatedAt = stamp(); saveStore(); render(); },
@@ -512,7 +518,7 @@ const ACTIONS = {
   "admin-nudge": t => { const app = findApp(t.dataset.id), to = t.dataset.to; const text = to === "vendor" ? (app.status === "견적" ? "견적 유효기간이 지났습니다. 일정을 다시 확인해 재견적을 보내 주세요." : "학교 신청에 아직 견적이 없습니다. 견적 또는 거절(사유)로 회신해 주세요.") : "업체 견적 유효기간이 곧 끝납니다. 수락하거나 수정 요청을 보내 주세요."; adminAct(app, (to === "vendor" ? "업체" : "학교") + "에 응답 요청", "", () => { app.thread.push({ id: uid("m"), type: "admin", by: "admin", text: text, at: stamp() }); }); },
   "admin-expire": t => { const app = findApp(t.dataset.id); askReason({ title: "기한 만료로 종료", desc: "합의 전 신청을 운영팀이 종료합니다. 학교는 다른 업체에 다시 신청할 수 있습니다.", button: "종료", danger: true, required: true, value: "업체 미응답으로 종료합니다.", onSubmit: r => { app.closeReason = r; sysMsg(app, "운영팀이 신청을 종료했습니다: " + r); setStatus(app, "만료", "admin", "기한 만료 종료", r); addAdminLog("신청 만료 종료: " + app.schoolName + " ↔ " + app.vendorName + " · " + r); saveAndRender("종료했습니다."); } }); },
   "admin-cancel-decide": t => { const app = findApp(t.dataset.id); if (!app || !app.cancelRequest) return; const cancel = t.dataset.answer === "cancel"; askReason({ title: cancel ? "중재: 취소 처리" : "중재: 계속 진행", desc: "운영팀 중재 결과와 사유는 양쪽에 보이고 분쟁 처리 기록으로 남습니다.", button: cancel ? "취소 처리" : "계속 진행", danger: cancel, required: true, onSubmit: r => { app.cancelRequest = null; if (cancel) { app.closeReason = r; app.purgeAt = new Date(Date.now() + RETENTION_DAYS * 864e5).toISOString(); sysMsg(app, "운영팀 중재로 취소되었습니다: " + r); setStatus(app, "취소", "admin", "중재 취소", r); } else { sysMsg(app, "운영팀 중재: 계속 진행합니다. " + r); addEvent(app, app.status, app.status, "중재 · 계속 진행", "admin", r); } addAdminLog("취소 중재(" + (cancel ? "취소" : "계속") + "): " + app.schoolName + " ↔ " + app.vendorName + " · " + r); saveAndRender("중재 결과를 기록했습니다."); } }); },
-  "fee-bill": t => { const app = findApp(t.dataset.id); if (!app) return; askConfirm("수수료를 청구할까요?", h(app.vendorName) + "에 계약금액 " + money(agreedTotal(app)) + "의 5% = <b>" + money(feeAmount(app)) + "</b>을 청구합니다. (학교 부담 없음)", "청구", () => adminAct(app, "수수료 청구", money(feeAmount(app)), () => { app.fee = Object.assign(app.fee || {}, { status: "청구됨", amount: feeAmount(app), billedAt: stamp() }); })); },
+  "fee-bill": t => { const app = findApp(t.dataset.id); if (!app) return; askConfirm("수수료를 청구할까요?", h(app.vendorName) + "에 계약금액 " + money(agreedTotal(app)) + "의 " + h(feeRateLabel(app)) + " = <b>" + money(feeAmount(app)) + "</b>을 청구합니다. (학교 부담 없음)", "청구", () => adminAct(app, "수수료 청구", money(feeAmount(app)), () => { const rate = feeRate(app), amount = feeAmount(app); app.fee = Object.assign(app.fee || {}, { status: "청구됨", rate: rate, amount: amount, billedAt: stamp() }); })); },
   "fee-paid": t => { const app = findApp(t.dataset.id); if (!app) return; adminAct(app, "수수료 납부 확인", money(feeAmount(app)), () => { app.fee = Object.assign(app.fee || {}, { status: "납부 완료", paidAt: stamp() }); }); },
   "admin-note": t => { const app = findApp(t.dataset.id); askReason({ title: "내부 메모", desc: "운영팀만 보는 메모입니다(학교·업체에 안 보임).", label: "메모", button: "저장", value: app.adminNote || "", onSubmit: text => { app.adminNote = text; app.updatedAt = stamp(); saveAndRender("메모를 저장했습니다."); } }); },
   "purge-docs": () => askConfirm("서류 기록 파기", "완료·취소·거절·만료된 신청의 서류 파일 기록을 지웁니다. (시연: 보관 기한과 관계없이 즉시 실행)", "파기", () => { let n = 0; db.applications.filter(a => CLOSED.includes(a.status)).forEach(a => (a.docs || []).forEach(d => { if (d.file || d.status !== "파기") { FILES.delete(d.id); d.file = null; d.status = "파기"; d.log.push({ who: "admin", action: "파기", at: stamp() }); n++; } })); addAdminLog("서류 기록 파기: " + n + "건"); saveAndRender(n + "건을 파기했습니다."); }, true),

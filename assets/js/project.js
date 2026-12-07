@@ -319,7 +319,7 @@ function selectionReasons(app) {
   if (P.budget === 20) out.push("예상 금액이 예산 상한 안에 있음.");
   if (s.tied) out.push("동점 후보가 있어 공개 기준(예상 금액 낮은 순)을 적용함.");
   const q = agreedQuote(app); if (q) out.push("업체와 " + app.thread.filter(t => t.type === "quote").length + "회 견적 협의 후 " + money(quoteTotals(q).total) + "으로 합의.");
-  out.push("업체 구독·수수료 여부는 점수에 반영되지 않음(모든 업체 수수료율 동일 5%).");
+  out.push("업체 구독 여부·수수료는 점수에 반영되지 않음(수수료 요율표는 모든 업체 동일: 첫 계약 " + pct(FEE_RATES.first) + " · 같은 학교 재계약 " + pct(FEE_RATES.repeat) + ").");
   return out;
 }
 function downloadSelectionDoc(app) {
@@ -481,12 +481,12 @@ function renderScheduleTab(p) {
    업체: 지역 수요 리포트 (구독 · 익명 집계)
    ============================================================ */
 function renderDemandReport(me) {
-  if (!me.subscribed) return '<section class="panel"><h2>지역 수요 리포트 <span class="tag blue">구독 업체 전용</span></h2><p class="panel-intro">학교들이 어떤 지역·주제·학년·예산으로 프로그램을 찾고 신청하는지 <b>학교를 알 수 없는 익명 집계</b>로 보여 줍니다. 구독(월 2만원, 시연)은 추천 순위에 영향을 주지 않습니다.</p><div class="app-actions"><button class="btn blue small" data-action="vendor-subscribe">구독 시작(시연)</button></div></section>';
+  if (!me.subscribed && !vendorRecord(me.id).certified) return '<section class="panel"><h2>지역 수요 리포트 <span class="tag blue">구독·인증 업체 전용</span></h2><p class="panel-intro">학교들이 어떤 지역·주제·학년·예산으로 프로그램을 찾고 신청하는지 <b>학교를 알 수 없는 익명 집계</b>로 보여 줍니다. 구독 업체(월 2만원, 시연)와 예산잇다에서 수업을 완료한 <b>인증 업체</b>가 볼 수 있습니다. 추천 순위에는 영향을 주지 않습니다.</p><div class="app-actions"><button class="btn blue small" data-action="vendor-subscribe">구독 시작(시연)</button></div></section>';
   const apps = db.applications, K = 2;
   const cell = n => n === 0 ? '<span class="small-muted">0</span>' : n < K ? '<span class="small-muted" title="2건 미만은 학교가 드러날 수 있어 가립니다">소수</span>' : '<b>' + n + '</b>';
   const regions = REGIONS.filter(r => apps.some(a => a.region === r) || me.regions.includes(r));
   const topicOf = a => (programById(a.programId) || {}).topic || "기타";
-  let html = '<section class="panel"><div class="results-head"><div><h2>지역 수요 리포트 <span class="tag good">구독 중</span></h2><p>전체 신청 ' + apps.length + '건 · 최근 30일 ' + apps.filter(a => hoursSince(a.createdAt) <= 720).length + '건. 2건 미만인 칸은 학교가 드러나지 않도록 ‘소수’로 가립니다. 학교 이름은 보이지 않습니다.</p></div><button class="btn small" data-action="vendor-unsubscribe">구독 해지</button></div>';
+  let html = '<section class="panel"><div class="results-head"><div><h2>지역 수요 리포트 ' + (me.subscribed ? '<span class="tag good">구독 중</span>' : '<span class="tag good">✔ 인증 업체 열람</span>') + '</h2><p>전체 신청 ' + apps.length + '건 · 최근 30일 ' + apps.filter(a => hoursSince(a.createdAt) <= 720).length + '건. 2건 미만인 칸은 학교가 드러나지 않도록 ‘소수’로 가립니다. 학교 이름은 보이지 않습니다.</p></div>' + (me.subscribed ? '<button class="btn small" data-action="vendor-unsubscribe">구독 해지</button>' : '') + '</div>';
   html += '<h3>지역 × 주제 (신청 건수)</h3><div style="overflow:auto"><table class="data-table"><thead><tr><th>지역</th>' + TOPICS.map(t => '<th>' + h(t) + '</th>').join("") + '</tr></thead><tbody>' + regions.map(r => '<tr><th>' + h(r) + (me.regions.includes(r) ? ' <span class="tag blue">운영</span>' : '') + '</th>' + TOPICS.map(t => '<td>' + cell(apps.filter(a => a.region === r && topicOf(a) === t).length) + '</td>').join("") + '</tr>').join("") + '</tbody></table></div>';
   const lv = ["초", "중", "고"], buckets = [[0, 1e6, "100만원 미만"], [1e6, 2e6, "100~200만원"], [2e6, 3e6, "200~300만원"], [3e6, 1e12, "300만원 이상"]];
   html += '<div class="admin-grid" style="margin-top:12px"><div><h3>학교급</h3><table class="data-table"><tbody>' + lv.map(l => '<tr><th>' + l + '</th><td>' + cell(apps.filter(a => formatGrade(a.grade)[0] === l).length) + '</td></tr>').join("") + '</tbody></table></div><div><h3>학교 제시 예산</h3><table class="data-table"><tbody>' + buckets.map(b => '<tr><th>' + b[2] + '</th><td>' + cell(apps.filter(a => a.offerBudget >= b[0] && a.offerBudget < b[1]).length) + '</td></tr>').join("") + '</tbody></table></div></div>';
